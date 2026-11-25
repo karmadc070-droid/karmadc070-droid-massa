@@ -232,6 +232,16 @@ const TITLE: Record<string, Record<string, string>> = {
   // 친구 초대 보상 (2026-10-29). 홍보(invite_promo)는 DB 가 그 사람 언어로 문구를 넣으므로 여기 없다
   referral_reward: { vi: "Bạn nhận được phiếu giảm 100.000đ nhờ mời bạn bè", ko: "친구 초대 보상 100,000동 쿠폰이 도착했어요", en: "Your 100,000₫ invite reward coupon has arrived" },
   referral_bonus: { vi: "Đã tích lũy 100.000đ thưởng mời bạn", ko: "친구 초대 보상 100,000동이 적립됐어요", en: "100,000₫ invite reward earned" },
+  // 마사지사 등록 승인 (2026-11-25). 관리자 화면이 한국어로만 넣어서 베트남 마사지사가 한국어 푸시를 받았다
+  approved: { vi: "Đơn đăng ký đã được duyệt", ko: "등록 승인 안내", en: "Your application is approved" },
+};
+// 본문도 받는 사람 언어로 바꿔 보내는 종류. 여기 없는 종류는 DB 본문 그대로
+const BODY: Record<string, Record<string, string>> = {
+  approved: {
+    vi: "Chúc mừng! Bạn đã được duyệt và khách hàng có thể đặt lịch với bạn. Hãy bật thông báo để không bỏ lỡ đơn mới.",
+    ko: "등록 신청이 승인되었습니다. 이제 고객 목록에 보이며 예약을 받을 수 있어요. 예약을 놓치지 않게 앱에서 알림을 켜 두세요.",
+    en: "You're approved! Customers can now book you. Keep notifications on so you don't miss new bookings.",
+  },
 };
 
 type Noti = { id: string; user_id: string; title: string | null; body: string | null; kind: string; booking_id: string | null; push_tries: number | null; image_url: string | null; provider_id: string | null };
@@ -254,7 +264,7 @@ async function emailFallback(db: any, n: Noti): Promise<boolean> {
     if (ue) { console.error("메일실패: 사용자조회", ue.message); return false; }
     if (!to) { console.error("메일실패: 메일주소 없음", n.user_id); return false; }
     const body = [
-      n.body ?? "",
+      BODY[n.kind]?.vi ?? n.body ?? "",
       "",
       "Mở ứng dụng: https://app.massaviet.com",
       "",
@@ -321,12 +331,13 @@ Deno.serve(async (req) => {
     for (const t of mine) {
       const lang = ["vi", "ko"].includes(t.lang) ? t.lang : "en";
       const title = TITLE[n.kind]?.[lang] ?? n.title ?? "massa";
+      const body = BODY[n.kind]?.[lang] ?? n.body ?? "";
       const r = t.platform === "web"
         ? await sendWebPush(t.token)
         : t.platform === "android"
-        ? await sendFcm(t.token, title, n.body ?? "", n.kind, n.booking_id, n.image_url, n.provider_id)
+        ? await sendFcm(t.token, title, body, n.kind, n.booking_id, n.image_url, n.provider_id)
         : jwt
-        ? await sendApns(jwt, t.token, title, n.body ?? "", n.kind, n.booking_id, n.provider_id, n.image_url)
+        ? await sendApns(jwt, t.token, title, body, n.kind, n.booking_id, n.provider_id, n.image_url)
         : { ok: false, gone: false, error: "APNs 키 없음" };
       if (r.ok) { sent++; okAny = true; }
       else if (r.gone) { removed++; await db.from("push_tokens").delete().eq("token", t.token); }
