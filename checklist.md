@@ -5256,3 +5256,16 @@ vi:
 - [x] 미변환 10명 확인(11/17~11/25 가입)
 - [x] Gemini 웹으로 10장 변환, 얼굴·로고 확인(n09 재생성, n08 스티커 제거)
 - [x] uniform_put.py 로 교체, 53/53 유니폼 확인
+
+## 2026-12-02 신규 마사지사 8명 첫 사진 유니폼 변환
+- [x] 11/25~12/1 가입 8명(m01~m08) 첫 사진을 Gemini 웹으로 유니폼(가슴 "massa") 변환 → uniform_put.py 로 교체
+- [x] verify: 60명 중 유니폼 60, 미변환 0
+
+## 2026-12-02 쇼핑몰 공급업체 칸을 쇼핑몰 첫 화면으로 옮김
+- [x] 다른 세션이 서버에 바로 올린 /admin 공급업체 칸·SQL(shop_supplier, shop_supplier_quote)을 저장소로 가져옴(871536c, sql/shop_supplier*.sql)
+- [x] site-src/shop/shop-admin.js — /admin 로그인 세션이 있고 admin_dashboard 를 통과할 때만 카테고리 아래에 업체·견적 칸을 그림. 손님 화면에는 안 만듦(1cea169)
+- [x] /admin 의 칸은 "쇼핑몰에서 관리 →" 링크만 남김
+- [x] 크롬 자동 번역이 칸을 바꿔 버려서 translate=no 처리(813c198, 19bca2d)
+- [x] 배포: 전체 배포 대신 바뀐 4개 파일만 scp(백업 /root/massaviet-web.bak-20261202-shopsup). md5 일치
+- [x] 확인: 관리자 세션으로 업체 6곳 표시, 시험 업체 추가 → 7곳 → 삭제 → 6곳. 로그인 없는 화면에는 업체 정보 없음
+- [ ] 서버에만 있는 파비콘 3개(favicon.ico·favicon-192.png·apple-touch-icon.png)와 index.html 의 아이콘 줄(11/29)이 저장소에 없음 → vps-deploy-massaviet.sh 로 전체 배포하면 사라짐. 저장소로 가져올지 사용자 확인 필요

@@ -2272,3 +2272,15 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - 사용자 요청 "승인하면 승인 푸시를 보내자"를 확인해 보니, 관리자 화면(site/admin/index.html)이 승인할 때 이미 notifications(kind='approved')를 넣고 있었고 발송도 됐다(최근 승인 10명 모두 push_result=sent). 다만 제목·본문이 한국어로만 들어가 베트남 마사지사(토큰 lang=vi)가 한국어 푸시를 받았다.
 - 조치: send-push 에 TITLE.approved 와 BODY.approved(vi/ko/en)를 넣어 기기 언어로 보낸다. 기기가 없어 메일로 갈 때도 베트남어 본문. 앱 알림 목록에는 DB 본문(한국어)이 그대로 보인다 — 관리자 화면 문구까지 바꾸려면 사이트 배포가 필요해 이번에는 손대지 않음.
 - 배포: 서버 파일 = git HEAD 확인 후 백업(index.ts.bak-approved-i18n-*), 교체, functions 재시작(healthy, 무인증 401). 관리자 계정으로 [TEST] approved 1건 → sent(ko).
+
+## 2026-12-02 신규 마사지사 8명 첫 사진 유니폼 변환 (Gemini 웹)
+- 대상: new_list.ps1 결과 8명(11/25 Trâm mèo ~ 12/1 Diệu Ái). dl_new.py 에 접두어 인자 추가(`python dl_new.py m` → m01~m08, mlist.txt, m_new_sheet.jpg), apply_n.ps1 은 nlist.txt·mlist.txt 둘 다 찾게 함.
+- 방식: 새 채팅마다 '이미지 만들기' + 3:4 + 원본·ref_uniform.png 첨부(file_upload 는 device_stage_files 로 올린 /mnt/user-data/uploads 경로). 결과는 Downloads 대신 canvas→PNG 로 kids\stillrecv.py(8769, ep01 모드) 에 넘겨 받고 <n>_gemini.png 로 옮김 → cmp.py 로 얼굴·로고 확인 → finish.py → apply_n.ps1.
+- 개별 지시: m02 앉은 자세→선 자세, m03 리본 제거, m04(남) 흰 가운·손 흔들기·간판 제거, m05 폰 화면 아이콘·워터마크 무시, m06(남) 가방끈 제거, m07 GUESS 글자 제거, m08 머리띠 유지.
+- 결과: 8명 모두 한 번에 통과(재생성 없음). verify 60 0 60. 원본은 저장소에 그대로 남음.
+
+## 2026-12-02 공급업체 관리 위치
+- 사용자: 지표(/admin)에 들어간 '쇼핑몰 공급업체'를 쇼핑몰 화면(카테고리 칸 아래)으로 옮기기. 공개 페이지라 관리자에게만 보이게 하기로 합의.
+- 세션 공유: /admin 과 /shop 이 같은 origin 이라 supabase 세션 키 sb-api-auth-token 을 같이 씀. 토큰이 없으면 supabase 를 아예 불러오지 않음.
+- 서버 직접 수정이 저장소에 없으면 전체 배포가 지워 버림 → 이번엔 바뀐 파일만 scp 로 올림.
+- 이 폴더(device bash)에서 git commit 하면 .lock 을 못 지움 → 커밋은 Windows git 으로.
