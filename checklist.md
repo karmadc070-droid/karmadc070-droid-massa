@@ -5268,4 +5268,4 @@ vi:
 - [x] 크롬 자동 번역이 칸을 바꿔 버려서 translate=no 처리(813c198, 19bca2d)
 - [x] 배포: 전체 배포 대신 바뀐 4개 파일만 scp(백업 /root/massaviet-web.bak-20261202-shopsup). md5 일치
 - [x] 확인: 관리자 세션으로 업체 6곳 표시, 시험 업체 추가 → 7곳 → 삭제 → 6곳. 로그인 없는 화면에는 업체 정보 없음
-- [ ] 서버에만 있는 파비콘 3개(favicon.ico·favicon-192.png·apple-touch-icon.png)와 index.html 의 아이콘 줄(11/29)이 저장소에 없음 → vps-deploy-massaviet.sh 로 전체 배포하면 사라짐. 저장소로 가져올지 사용자 확인 필요
+- [x] 서버에만 있던 파비콘 3개를 site/ 로 가져오고 build.py <head> 에 아이콘 링크 추가(모든 페이지, 7c8428a). 사용자 승인 후 vps-deploy-massaviet.sh 전체 배포(백업 /root/massaviet-web.bak-20261202-favicon) → / · /vi/ · /shop/ · /favicon.ico 200, /admin 302(oauth2-proxy, 정상), shop-admin.js·관리 링크 유지 확인
