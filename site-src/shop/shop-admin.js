@@ -23,6 +23,8 @@ async function start() {
   const vnd = (n) => Number(n || 0).toLocaleString('ko-KR') + '₫';
 
   const box = $('sup-admin');
+  // 크롬 자동 번역이 한국어 관리 칸을 다시 번역해 버리지 않게 막는다(예전 HTML 이 캐시돼 있어도 적용되도록 여기서도 건다)
+  box.setAttribute('translate', 'no'); box.classList.add('notranslate');
   box.innerHTML = `
     <h3>쇼핑몰 공급업체 <small>관리자에게만 보입니다</small></h3>
     <p class="note" id="sup-note"></p>
