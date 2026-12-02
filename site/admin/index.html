@@ -244,6 +244,7 @@ svg{display:block;width:100%;height:auto;overflow:visible}
     <a href="#s-fraud"><i class="dot"></i>이상 거래</a>
     <a href="#s-cp"><i class="dot"></i>쿠폰</a>
     <a href="#s-pt"><i class="dot"></i>호텔 · 레지던스 제휴</a>
+    <a href="#s-sup"><i class="dot"></i>쇼핑몰 공급업체</a>
     <a href="#s-activity"><i class="dot"></i>마사지사 활동</a>
     <a href="#s-roster"><i class="dot"></i>마사지사 명단</a>
     <a href="#s-members"><i class="dot"></i>가입자 명단</a>
@@ -424,11 +425,13 @@ svg{display:block;width:100%;height:auto;overflow:visible}
       <div id="pt"></div>
     </div>
 
-    <!-- 마사지사 활동. 누가 실제로 일을 받는가를 본다.
-         '알림 받는 기기' 칸을 수락률 왼쪽에 둔 이유가 있다. 그 수가 0 이면 예약 알림이
-         애초에 닿지 않는다 — 앱에 로그인한 적이 없거나, 했어도 알림을 안 켠 것이다.
-         그 사람의 수락률 0 은 성실도가 아니다. 둘을 나란히 보지 않으면 사람을 오해한다.
-         처음에는 그냥 '기기' 라고 썼는데 휴대폰이 없다는 말로 읽혔다 (2026-10-20). -->
+    <!-- 쇼핑몰 공급업체는 2026-12-02 쇼핑몰 첫 화면(관리자에게만 보임)으로 옮겼다 -->
+    <div class="card" id="s-sup" style="margin-bottom:20px">
+      <h3>쇼핑몰 공급업체</h3>
+      <p class="note">업체·견적 관리는 쇼핑몰 첫 화면 카테고리 아래로 옮겼습니다. 이 화면에 로그인한 상태로 열면 보입니다.</p>
+      <a class="btn-ok" href="/shop/#sup-admin" style="display:inline-block;text-decoration:none">쇼핑몰에서 관리 →</a>
+    </div>
+
     <div class="card" id="s-activity" style="margin-bottom:20px">
       <h3>마사지사 활동</h3>
       <p class="note" id="act-note"></p>

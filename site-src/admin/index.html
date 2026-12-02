@@ -425,39 +425,13 @@ svg{display:block;width:100%;height:auto;overflow:visible}
       <div id="pt"></div>
     </div>
 
-    <!-- 쇼핑몰 공급업체. 세트 포장재(박스·비닐 봉투·로고 스티커) 업체와 규격별 견적. 관리자만 본다 (2026-12-02) -->
+    <!-- 쇼핑몰 공급업체는 2026-12-02 쇼핑몰 첫 화면(관리자에게만 보임)으로 옮겼다 -->
     <div class="card" id="s-sup" style="margin-bottom:20px">
       <h3>쇼핑몰 공급업체</h3>
-      <p class="note" id="sup-note"></p>
-      <div class="tools" style="margin-bottom:12px">
-        <input id="supname" class="find" placeholder="업체 이름">
-        <input id="supcontact" class="find" placeholder="연락처 (Zalo·전화)">
-        <input id="suparea" class="find" placeholder="지역">
-        <input id="supitems" class="find" style="min-width:150px" placeholder="품목 box,bag,sticker,carry_bag">
-        <input id="supnote" class="find" placeholder="특징·메모">
-        <button class="btn-ok" id="supnew">업체 추가</button>
-      </div>
-      <div id="sup"></div>
-      <h3 style="margin-top:18px">견적</h3>
-      <div class="tools" style="margin-bottom:12px">
-        <select id="qsup" class="find"></select>
-        <select id="qitem" class="find"><option value="box">박스</option><option value="bag">비닐 봉투</option><option value="sticker">스티커</option><option value="carry_bag">쇼핑백</option></select>
-        <input id="qspec" class="find" placeholder="규격 (예: 20x15x5)">
-        <input id="qqty" class="find" style="min-width:80px" placeholder="수량">
-        <input id="qprice" class="find" style="min-width:100px" placeholder="단가 ₫">
-        <input id="qmoq" class="find" style="min-width:80px" placeholder="최소주문">
-        <input id="qlead" class="find" style="min-width:80px" placeholder="납기(일)">
-        <input id="qship" class="find" style="min-width:100px" placeholder="배송비 ₫">
-        <input id="qnote" class="find" placeholder="메모">
-        <button class="btn-ok" id="qnew">견적 추가</button>
-      </div>
-      <div id="supq"></div>
+      <p class="note">업체·견적 관리는 쇼핑몰 첫 화면 카테고리 아래로 옮겼습니다. 이 화면에 로그인한 상태로 열면 보입니다.</p>
+      <a class="btn-ok" href="/shop/#sup-admin" style="display:inline-block;text-decoration:none">쇼핑몰에서 관리 →</a>
     </div>
-    <!-- 마사지사 활동. 누가 실제로 일을 받는가를 본다.
-         '알림 받는 기기' 칸을 수락률 왼쪽에 둔 이유가 있다. 그 수가 0 이면 예약 알림이
-         애초에 닿지 않는다 — 앱에 로그인한 적이 없거나, 했어도 알림을 안 켠 것이다.
-         그 사람의 수락률 0 은 성실도가 아니다. 둘을 나란히 보지 않으면 사람을 오해한다.
-         처음에는 그냥 '기기' 라고 썼는데 휴대폰이 없다는 말로 읽혔다 (2026-10-20). -->
+
     <div class="card" id="s-activity" style="margin-bottom:20px">
       <h3>마사지사 활동</h3>
       <p class="note" id="act-note"></p>
@@ -1372,65 +1346,6 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-// ── 쇼핑몰 공급업체 (2026-12-02) ──
-// 세트 포장용 박스 S 20x15x5 · M 20x15x10 · L 30x20x10 · XL 35x25x15, 봉투 25x35 · 28x42 · 32x45 · 38x52,
-// 스티커 원형 3cm · 5cm · 사각 8x5cm, 쇼핑백(종이 크라프트·부직포·손잡이 비닐) 22x10x28 · 32x12x40 · 42x16x45 견적을 업체별로 모은다. 테이블은 is_admin() 만 읽고 쓴다.
-const SUP_ST = { requested:'견적 요청', quoted:'견적 받음', active:'거래 중', hold:'보류' };
-const SUP_ITEM = { box:'박스', bag:'비닐 봉투', sticker:'스티커', carry_bag:'쇼핑백' };
-let SUPS = null;
-async function loadSups() {
-  const box = $('sup'); box.innerHTML = '<div class="empty">불러오는 중…</div>';
-  const [s, q] = await Promise.all([
-    sb.from('shop_supplier').select('*').order('created_at'),
-    sb.from('shop_supplier_quote').select('*').order('item').order('spec').order('unit_price_vnd')]);
-  if (s.error || q.error) { box.innerHTML = '<div class="empty">불러오지 못했습니다 — ' + esc((s.error || q.error).message) + '</div>'; return; }
-  SUPS = s.data || [];
-  const name = Object.fromEntries(SUPS.map(x => [x.id, x.name]));
-  $('sup-note').innerHTML = `업체 <b>${num(SUPS.length)}곳</b> · 견적 <b>${num(q.data.length)}건</b>`;
-  $('qsup').innerHTML = SUPS.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
-  box.innerHTML = '<div class="scroll"><table class="tbl"><thead><tr><th class="l">업체</th><th class="l">품목</th><th class="l">연락처</th>'
-    + '<th class="l">지역</th><th class="l">특징</th><th class="l">상태</th></tr></thead><tbody>'
-    + SUPS.map(x => `<tr><td class="l" style="font-weight:600">${esc(x.name)}</td>
-        <td class="l">${esc((x.items || []).map(i => SUP_ITEM[i] || i).join(', '))}</td>
-        <td class="l">${esc(x.contact || '-')}</td><td class="l">${esc(x.area || '-')}</td><td class="l">${esc(x.note || '-')}</td>
-        <td class="l"><select class="find" data-supst="${esc(x.id)}">${Object.entries(SUP_ST).map(([k, v]) =>
-          `<option value="${k}"${k === x.status ? ' selected' : ''}>${v}</option>`).join('')}</select></td></tr>`).join('')
-    + '</tbody></table></div>';
-  $('supq').innerHTML = q.data.length ? '<div class="scroll"><table class="tbl"><thead><tr><th class="l">품목</th><th class="l">규격</th>'
-    + '<th class="l">업체</th><th>수량</th><th>단가</th><th>최소주문</th><th>납기</th><th>배송비</th><th class="l">메모</th><th class="l">받은 날</th></tr></thead><tbody>'
-    + q.data.map(r => `<tr><td class="l">${esc(SUP_ITEM[r.item])}</td><td class="l">${esc(r.spec)}</td><td class="l">${esc(name[r.supplier_id] || '-')}</td>
-        <td>${r.qty == null ? '-' : num(r.qty)}</td><td>${r.unit_price_vnd == null ? '-' : esc(vnd(r.unit_price_vnd))}</td>
-        <td>${r.moq == null ? '-' : num(r.moq)}</td><td>${r.lead_days == null ? '-' : num(r.lead_days) + '일'}</td>
-        <td>${r.ship_vnd == null ? '-' : esc(vnd(r.ship_vnd))}</td><td class="l">${esc(r.note || '-')}</td><td class="l">${esc(r.quoted_at)}</td></tr>`).join('')
-    + '</tbody></table></div>' : '<div class="empty">받은 견적이 없습니다. 페이스북 견적 글(2026-12-02)에 답이 오면 위에서 추가하세요.</div>';
-}
-document.addEventListener('change', async (e) => {
-  const st = e.target.closest('[data-supst]');
-  if (!st) return;
-  const { error } = await sb.from('shop_supplier').update({ status: st.value }).eq('id', st.dataset.supst);
-  if (error) { alert('실패 — ' + error.message); loadSups(); }
-});
-document.addEventListener('click', async (e) => {
-  const n = id => { const v = ($(id).value || '').replace(/[^\d]/g, ''); return v ? Number(v) : null; };
-  if (e.target.id === 'supnew') {
-    const name = ($('supname').value || '').trim();
-    if (!name) { alert('업체 이름을 적어 주세요.'); return; }
-    const items = ($('supitems').value || '').split(',').map(x => x.trim()).filter(x => SUP_ITEM[x]);
-    const { error } = await sb.from('shop_supplier').insert({ name, items, contact: $('supcontact').value.trim() || null,
-      area: $('suparea').value.trim() || null, note: $('supnote').value.trim() || null });
-    if (error) { alert('실패 — ' + error.message); return; }
-    ['supname', 'supcontact', 'suparea', 'supitems', 'supnote'].forEach(id => { $(id).value = ''; });
-    loadSups();
-  } else if (e.target.id === 'qnew') {
-    const spec = ($('qspec').value || '').trim();
-    if (!$('qsup').value || !spec) { alert('업체와 규격을 적어 주세요.'); return; }
-    const { error } = await sb.from('shop_supplier_quote').insert({ supplier_id: $('qsup').value, item: $('qitem').value, spec,
-      qty: n('qqty'), unit_price_vnd: n('qprice'), moq: n('qmoq'), lead_days: n('qlead'), ship_vnd: n('qship'), note: $('qnote').value.trim() || null });
-    if (error) { alert('실패 — ' + error.message); return; }
-    ['qspec', 'qqty', 'qprice', 'qmoq', 'qlead', 'qship', 'qnote'].forEach(id => { $(id).value = ''; });
-    loadSups();
-  }
-});
 // ── 신고 · 안전 ───────────────────────────────
 // 콘솔에서 옮겨 왔다. 제재 단계와 알림 문구는 콘솔과 똑같이 맞춘다 —
 // 두 화면이 다른 처분을 내리면 기록을 믿을 수 없게 된다.
@@ -2404,7 +2319,7 @@ $('repq').oninput = refilter('rep');
 $('frlv').onchange = refilter('fraud');
 $('tzero').onchange = refilter('traffic');
 $('rf').onclick = () => { loadData(); loadActivity(); loadRoster(); loadMembers(); loadApps();
-                          loadBk(); loadReps(); loadPrices(); loadFraud(); loadCps(); loadPts(); loadSups(); };
+                          loadBk(); loadReps(); loadPrices(); loadFraud(); loadCps(); loadPts(); };
 $('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 $('go').onclick = async () => {
@@ -2470,7 +2385,6 @@ async function start() {
   loadFraud();
   loadCps();
   loadPts();
-  loadSups();
 }
 start();
 </script>

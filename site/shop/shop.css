@@ -116,3 +116,18 @@ button { font: inherit; cursor: pointer; }
 .langs-m { display: none; justify-content: flex-end; gap: 4px; margin-top: 10px; }
 .langs-m button { border: 1px solid var(--line); background: #fff; border-radius: 6px; font-size: 12px; padding: 3px 8px; }
 .langs-m button.on { border-color: var(--teal); color: var(--teal); font-weight: 700; }
+
+/* 관리자 전용 '쇼핑몰 공급업체' 칸 (shop-admin.js 가 관리자일 때만 채운다) */
+.sup-admin{background:#fff;border:1px solid #E3E6E4;border-radius:14px;padding:18px 18px 8px;margin:0 0 22px}
+.sup-admin h3{font-size:18px;margin:0 0 4px}
+.sup-admin h3 small{font-size:12px;font-weight:400;color:#7A8A8F;margin-left:6px}
+.sup-admin .note{font-size:14px;color:#5B6B70;margin:0 0 10px}
+.sup-admin .tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.sup-admin input,.sup-admin select{flex:1 1 140px;min-width:0;padding:9px 11px;border:1px solid #E3E6E4;border-radius:10px;font:inherit;font-size:14px;background:#FAFAF8}
+.sup-admin button{padding:9px 16px;border:0;border-radius:10px;background:#1F4E5F;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.sup-admin .scroll{overflow-x:auto;margin:0 0 14px}
+.sup-admin table{width:100%;border-collapse:collapse;font-size:14px}
+.sup-admin th,.sup-admin td{text-align:left;padding:9px 8px;border-bottom:1px solid #EEF0EE;vertical-align:top}
+.sup-admin th{font-size:13px;color:#5B6B70;font-weight:600;white-space:nowrap}
+.sup-admin td select{flex:none;padding:6px 8px}
+.sup-admin .empty{font-size:14px;color:#7A8A8F;padding:10px 0 14px}
