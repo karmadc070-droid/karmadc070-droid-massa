@@ -335,12 +335,12 @@ svg{display:block;width:100%;height:auto;overflow:visible}
           <input id="bkq" placeholder="예약번호·마사지사·장소로 찾기" class="find">
           <select id="bkst" class="pick">
             <option value="">상태 전체</option>
-            <option value="requested">요청됨</option>
-            <option value="confirmed">확정</option>
+            <option value="requested">요청</option>
+            <option value="confirmed">수락</option>
             <option value="on_the_way">이동 중</option>
             <option value="in_progress">진행 중</option>
             <option value="completed">완료 (마사지사 확인)</option>
-            <option value="auto">자동 종료</option>
+            <option value="auto">자동 완료</option>
             <option value="cancelled">취소</option>
             <option value="no_show">노쇼</option>
           </select>
@@ -658,8 +658,8 @@ function render(d) {
     [['유입', t.visits, '앱을 연 기기', false, '#s-traffic'],
      ['가입', t.signups, '새 회원', false, '#s-members'],
      ['새 예약', t.bookings, '오늘 들어온 요청', false, '#s-match'],
-     // 완료는 마사지사·관리자가 끝낸 것만. 매시 자동 완료는 '자동 종료'로 따로 (2026-12-06)
-     ['완료', t.done, `마사지사 확인 · 자동 종료 ${num(t.auto_done || 0)}`, false, '#s-match'],
+     // 완료는 마사지사·관리자가 끝낸 것만. 매시 자동 완료는 '자동 완료'로 따로 (2026-12-06)
+     ['완료', t.done, `마사지사 확인 · 자동 완료 ${num(t.auto_done || 0)}`, false, '#s-match'],
      ['확인 대기', t.deposit_pending, '입금 확인해야 할 건',
       (t.deposit_pending || 0) > 0, '#s-roster'],
      // 심사는 지금 화면에 들고 있는 값이라 따로 센다 (서버가 안 주는 숫자다)
@@ -687,7 +687,7 @@ function render(d) {
              const t = [f('play', 'Play'), f('apple', 'iOS')].filter(Boolean).join(' · ');
              return t ? ` (${t}까지)` : ''; })() },
     { lab:'예약', val:num(s.bookings), now:s.bookings, prev:p.bookings, spark:col('bookings'), c:C.cool,
-      foot:`성사 ${num(s.matched)} · 완료 ${num(s.done)} · 자동 종료 ${num(s.auto_done || 0)}` },
+      foot:`성사 ${num(s.matched)} · 완료 ${num(s.done)} · 자동 완료 ${num(s.auto_done || 0)}` },
     { lab:'매칭율', val:rate(s.matched, s.bookings), point:true,
       now:s.bookings ? s.matched / s.bookings : 0,
       prev:p.bookings ? p.matched / p.bookings : null, spark:col('matched'), c:C.good, amber:true,
@@ -706,7 +706,7 @@ function render(d) {
   // 수익 — 수수료는 거래액의 정확히 같은 비율이라 선을 하나 더 그으면 모양이 겹칠 뿐이다.
   // 그래서 그래프는 거래액 하나만 그리고, 수수료는 숫자로 적는다.
   $('money-note').innerHTML =
-    `완료·자동 종료된 예약의 거래액입니다. ${esc(label)} 거래액 <b>${esc(vnd(tot.gmv))}</b> 중 `
+    `완료·자동 완료된 예약의 거래액입니다. ${esc(label)} 거래액 <b>${esc(vnd(tot.gmv))}</b> 중 `
     + `수수료 <b style="color:var(--amber)">${esc(vnd(totRev))}</b>. `
     + `요율은 마사지사 등급에 따라 ${esc(tierTxt)} 이고, 예약이 들어온 시점의 요율로 계산됩니다.`;
   $('c-money').innerHTML = area(S,
@@ -738,7 +738,7 @@ function render(d) {
                       : '<div class="av"></div>'}
         <div style="min-width:0">
           <div class="nm">${esc(x.name || '(이름 없음)')}${tierChip(x.tier, tiers)}</div>
-          <div class="mt">예약 ${num(x.bookings)} · 완료 ${num(x.done)} · 자동 종료 ${num(x.auto_done || 0)}
+          <div class="mt">예약 ${num(x.bookings)} · 완료 ${num(x.done)} · 자동 완료 ${num(x.auto_done || 0)}
             ${x.rating != null ? ' · ★' + Number(x.rating).toFixed(1) : ''}
             ${x.district ? ' · ' + esc(x.district) : ''}</div>
           <div class="mt">${vnd(x.gmv)} · 수수료 ${vnd(x.fee)}</div>
@@ -794,7 +794,7 @@ async function loadActivity() {
 
   $('act-note').innerHTML =
     `전체 예약 <b>${num(tot.got || 0)}건</b> · 수락 <b>${num(tot.accepted || 0)}건</b>`
-    + ` · 완료(마사지사 확인) <b>${num(tot.completed || 0)}건</b> · 자동 종료 <b>${num(tot.auto_done || 0)}건</b>`
+    + ` · 완료(마사지사 확인) <b>${num(tot.completed || 0)}건</b> · 자동 완료 <b>${num(tot.auto_done || 0)}건</b>`
     + (noDev ? ` · <b class="owe">알림 OFF 마사지사 ${num(noDev)}명</b>` : '')
     + `<br>'알림' 이 0 이면 예약이 들어와도 그 사람 휴대폰에는 아무것도 뜨지 않습니다.`
     + ` 앱에 로그인한 적이 없거나, 로그인했어도 알림을 켜지 않은 것입니다.`
@@ -824,7 +824,7 @@ const ACOLS = [
   { k: 'accept_rate', h: '수락률',      t: 'n', v: (r) => r.accept_rate == null ? -1 : r.accept_rate },
   { k: 'accept_sec',  h: '평균 수락',   t: 'n', v: (r) => r.accept_sec == null ? 1e9 : r.accept_sec },
   { k: 'completed',   h: '완료',        t: 'n' },
-  { k: 'auto_done',   h: '자동 종료',   t: 'n' },
+  { k: 'auto_done',   h: '자동 완료',   t: 'n' },
   { k: 'rejected',    h: '거절',        t: 'n' },
   { k: 'cancelled',   h: '취소',        t: 'n' },
   { k: 'visit_days',  h: '앱 들어온 날', t: 'n' },
@@ -1172,7 +1172,7 @@ async function loadFraud() {
     if (p90 && (b.amount_vnd || 0) > p90 * 1.5) { score += 25; why.push('평소보다 큰 금액'); }
     const cancels = mine.filter(x => x.status === 'cancelled' || x.status === 'rejected').length;
     if (cancels >= 2) { score += 25; why.push('취소·거절 이력 ' + cancels + '회'); }
-    if (b.status === 'completed' && !b.is_paid) { score += 20; why.push(b.auto_completed ? '자동 종료됐는데 미결제' : '완료됐는데 미결제'); }
+    if (b.status === 'completed' && !b.is_paid) { score += 20; why.push(b.auto_completed ? '자동 완료됐는데 미결제' : '완료됐는데 미결제'); }
     if (!b.hotel_name && !b.address) { score += 10; why.push('주소·호텔 정보 없음'); }
     if (score >= 40) FRAUD.push({ b, score, why });
   });
@@ -1488,11 +1488,11 @@ document.addEventListener('click', async (e) => {
 
 // ── 예약 ─────────────────────────────────────
 // 콘솔에서 옮겨 왔다. booking_status enum 과 하나씩 맞춘 표다.
-const BK_ST = { requested:['요청됨','var(--amber)'], confirmed:['확정','var(--cool)'],
+const BK_ST = { requested:['요청','var(--amber)'], confirmed:['수락','var(--cool)'],
                 on_the_way:['이동 중','var(--cool)'], in_progress:['진행 중','var(--cool)'],
-                completed:['완료','var(--good)'], auto:['자동 종료','var(--amber)'], cancelled:['취소','var(--bad)'],
+                completed:['완료','var(--good)'], auto:['자동 완료','var(--amber)'], cancelled:['취소','var(--bad)'],
                 no_show:['노쇼','var(--bad)'] };
-// '완료'는 마사지사·관리자가 끝낸 것, '자동 종료'는 매시 자동 완료(auto_completed) (2026-12-06)
+// '완료'는 마사지사·관리자가 끝낸 것, '자동 완료'는 매시 자동 완료(auto_completed) (2026-12-06)
 const stOf = (b) => b.status === 'completed' && b.auto_completed ? 'auto' : b.status;
 const BCOLS = [
   { k:'booking_no',   h:'예약번호', l:1 },
@@ -1568,9 +1568,9 @@ function drawBk() {
 
   const cnt = (st) => base.filter(b => stOf(b) === st).length;
   $('bk-note').innerHTML =
-    `최근 <b>${num(base.length)}건</b> · 요청됨 <b>${num(cnt('requested'))}</b>`
+    `최근 <b>${num(base.length)}건</b> · 요청 <b>${num(cnt('requested'))}</b>`
     + ` · 진행 중 <b>${num(cnt('confirmed') + cnt('on_the_way') + cnt('in_progress'))}</b>`
-    + ` · 완료(마사지사 확인) <b>${num(cnt('completed'))}</b> · 자동 종료 <b>${num(cnt('auto'))}</b> · 취소·노쇼 <b>${num(cnt('cancelled') + cnt('no_show'))}</b>`
+    + ` · 완료(마사지사 확인) <b>${num(cnt('completed'))}</b> · 자동 완료 <b>${num(cnt('auto'))}</b> · 취소·노쇼 <b>${num(cnt('cancelled') + cnt('no_show'))}</b>`
     + (BKS.some(isOutOfArea)
         ? ` · <b style="color:var(--bad)">범위 밖 ${num(BKS.filter(isOutOfArea).length)}</b>` : '')
     + (copies.size && !$('bkfan').checked ? ` · 다른 분이 수락해 자동 취소된 사본 ${num(copies.size)}건 숨김` : '')
