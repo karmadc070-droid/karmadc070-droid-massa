@@ -234,6 +234,8 @@ const TITLE: Record<string, Record<string, string>> = {
   referral_bonus: { vi: "Đã tích lũy 100.000đ thưởng mời bạn", ko: "친구 초대 보상 100,000동이 적립됐어요", en: "100,000₫ invite reward earned" },
   // 마사지사 등록 승인 (2026-11-25). 관리자 화면이 한국어로만 넣어서 베트남 마사지사가 한국어 푸시를 받았다
   approved: { vi: "Đơn đăng ký đã được duyệt", ko: "등록 승인 안내", en: "Your application is approved" },
+  // 마사지 끝나는 시각에 완료를 안 누른 마사지사에게 (2026-12-06). 2시간 더 지나면 자동 완료된다
+  complete_reminder: { vi: "Buổi massage đã xong? Hãy bấm Hoàn tất", ko: "마사지가 끝났으면 완료를 눌러 주세요", en: "Session finished? Please tap Complete" },
 };
 // 본문도 받는 사람 언어로 바꿔 보내는 종류. 여기 없는 종류는 DB 본문 그대로
 const BODY: Record<string, Record<string, string>> = {
