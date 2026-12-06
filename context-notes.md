@@ -2284,3 +2284,13 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - 세션 공유: /admin 과 /shop 이 같은 origin 이라 supabase 세션 키 sb-api-auth-token 을 같이 씀. 토큰이 없으면 supabase 를 아예 불러오지 않음.
 - 서버 직접 수정이 저장소에 없으면 전체 배포가 지워 버림 → 이번엔 바뀐 파일만 scp 로 올림.
 - 이 폴더(device bash)에서 git commit 하면 .lock 을 못 지움 → 커밋은 Windows git 으로.
+
+
+## 2026-12-06 거짓 완료 막기·자동 종료 구분·채팅 연락처
+- 발단: HWANG KWONSU 예약 7건 확인. 5건은 매시 7분 complete_stale_bookings 자동 완료(완료 시각 초까지 같음), Baoanh 2건은 수락·출발·완료를 1~3분 안에 누름(3025 는 예약 24분 전, 8148 은 새벽 2시 예약을 08:43 에 수락). 채팅에서 마사지사들이 번호·주소를 물음, 손님은 앱 채팅에 답하지 않음.
+- 결정(사용자): 예약 시각 전에는 수락만. 자동 완료는 '자동 종료'로 따로 세어 실제 완료와 구분. 번호 교환을 막아 앱 채팅으로 유도.
+- 구현 선택: 시각 규칙은 서버(guard_booking_write)에서 — 화면만 막으면 옛 앱·iOS 번들이 뚫는다. 출발은 예약 전에도 허용(이동 시간). 도착은 30분 전부터, 완료는 예약·수락 중 늦은 시각 + 30분부터.
+- auto_completed 는 status 를 바꾸지 않는 표시 칸이다. 그래서 추천인 보상·파트너 수수료 트리거(완료 시 발동)는 자동 종료에도 그대로 돈다 — 바꾸려면 따로 결정 필요.
+- 지난 자동 완료 표시는 /var/log/massa_expire.log 의 실행 시각과 completed_at 이 맞는 것만(매시=같은 now(), 자정=date 뒤 30초 이내). 29건.
+- 채팅: 기존 guard_no_contact_in_message 가 이미 베트남 번호·메신저 이름을 막고 있었다. 해외 번호(+, 82 1x)와 'xin số/sđt/số liên lạc/전화번호/연락처' 표현을 추가. 앱은 hint=contact_blocked 를 번역 문구로 보여 준다(전에는 한국어 원문이 그대로 떴다).
+- 재현 DB: 운영 public·auth 를 pg_dump --schema-only --no-privileges 로 받아 로컬 PG16 에. --no-privileges 라 테스트에서 authenticated 에 표 권한을 준다.

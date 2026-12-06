@@ -5269,3 +5269,15 @@ vi:
 - [x] 배포: 전체 배포 대신 바뀐 4개 파일만 scp(백업 /root/massaviet-web.bak-20261202-shopsup). md5 일치
 - [x] 확인: 관리자 세션으로 업체 6곳 표시, 시험 업체 추가 → 7곳 → 삭제 → 6곳. 로그인 없는 화면에는 업체 정보 없음
 - [x] 서버에만 있던 파비콘 3개를 site/ 로 가져오고 build.py <head> 에 아이콘 링크 추가(모든 페이지, 7c8428a). 사용자 승인 후 vps-deploy-massaviet.sh 전체 배포(백업 /root/massaviet-web.bak-20261202-favicon) → / · /vi/ · /shop/ · /favicon.ico 200, /admin 302(oauth2-proxy, 정상), shop-admin.js·관리 링크 유지 확인
+
+## 2026-12-06 거짓 완료 막기·자동 종료 구분·채팅 번호 가리기 (사용자 요청)
+계획: Baoanh가 예약 시각 전·수락 직후 1분 만에 완료를 누른 일과, '완료' 대부분이 자동 완료라 실제 시술 수를 알 수 없는 문제를 고친다. 번호 교환으로 앱 밖 직거래가 생기지 않게 채팅에서 번호를 가린다.
+- [x] DB: bookings.auto_completed 칸, complete_stale_bookings 가 표시, 지난 자동 완료 29건 표시(로그 시각과 일치하는 것만) — sql/booking_complete_guard.sql, backfill_auto_completed.sql
+- [x] DB: guard_booking_write 마사지사 분기에 시각 규칙(도착=예약 30분 전부터, 완료=max(예약, 수락)+30분부터, 출발은 언제든)
+- [x] DB: 채팅 연락처 차단 확대(기존 guard_no_contact_in_message 에 해외 번호·'번호 달라' 표현 추가) — sql/chat_contact_guard.sql. 처음 계획한 '가림 트리거'는 기존 차단 트리거가 있어 넣지 않음
+- [x] DB: admin_dashboard 완료=마사지사 확인만, auto_done 따로 — sql/admin_dashboard_auto_done.sql
+- [x] 앱(index.html): 도착·완료 전에 시각 확인 안내(5개 언어), 채팅 상단 안내, 연락처 차단 문구 번역
+- [x] 관리자(site-src/admin): 완료(마사지사 확인)와 자동 종료 구분(오늘 카드·예약 표·상태 필터)
+- [x] 로컬 재현 DB 테스트 10개 PASS(sql/test_booking_complete_guard.sql) → 운영 적용(백업 /root/backups/massa-pre-completeguard-202612061752.dump) → app·admin index.html 만 scp 교체(백업 *.bak-20261206) → 실화면 확인(예약 표 '완료(마사지사 확인) 6 · 자동 종료 26')
+- [ ] iOS 앱은 index.html 을 번들하므로 다음 스토어 빌드 때 새 안내 문구가 들어간다(서버 규칙은 이미 적용)
+- [ ] Baoanh 거짓 완료 2건(MS-261205-8148, MS-261206-3025) 처리 — 사용자 결정 대기
