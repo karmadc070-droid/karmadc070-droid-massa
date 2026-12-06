@@ -339,7 +339,8 @@ svg{display:block;width:100%;height:auto;overflow:visible}
             <option value="confirmed">확정</option>
             <option value="on_the_way">이동 중</option>
             <option value="in_progress">진행 중</option>
-            <option value="completed">완료</option>
+            <option value="completed">완료 (마사지사 확인)</option>
+            <option value="auto">자동 종료</option>
             <option value="cancelled">취소</option>
             <option value="no_show">노쇼</option>
           </select>
@@ -657,7 +658,8 @@ function render(d) {
     [['유입', t.visits, '앱을 연 기기', false, '#s-traffic'],
      ['가입', t.signups, '새 회원', false, '#s-members'],
      ['새 예약', t.bookings, '오늘 들어온 요청', false, '#s-match'],
-     ['완료', t.done, '오늘 끝난 시술', false, '#s-match'],
+     // 완료는 마사지사·관리자가 끝낸 것만. 매시 자동 완료는 '자동 종료'로 따로 (2026-12-06)
+     ['완료', t.done, `마사지사 확인 · 자동 종료 ${num(t.auto_done || 0)}`, false, '#s-match'],
      ['확인 대기', t.deposit_pending, '입금 확인해야 할 건',
       (t.deposit_pending || 0) > 0, '#s-roster'],
      // 심사는 지금 화면에 들고 있는 값이라 따로 센다 (서버가 안 주는 숫자다)
@@ -685,7 +687,7 @@ function render(d) {
              const t = [f('play', 'Play'), f('apple', 'iOS')].filter(Boolean).join(' · ');
              return t ? ` (${t}까지)` : ''; })() },
     { lab:'예약', val:num(s.bookings), now:s.bookings, prev:p.bookings, spark:col('bookings'), c:C.cool,
-      foot:`성사 ${num(s.matched)} · 완료 ${num(s.done)}` },
+      foot:`성사 ${num(s.matched)} · 완료 ${num(s.done)} · 자동 종료 ${num(s.auto_done || 0)}` },
     { lab:'매칭율', val:rate(s.matched, s.bookings), point:true,
       now:s.bookings ? s.matched / s.bookings : 0,
       prev:p.bookings ? p.matched / p.bookings : null, spark:col('matched'), c:C.good, amber:true,
@@ -1487,7 +1489,7 @@ document.addEventListener('click', async (e) => {
 // 콘솔에서 옮겨 왔다. booking_status enum 과 하나씩 맞춘 표다.
 const BK_ST = { requested:['요청됨','var(--amber)'], confirmed:['확정','var(--cool)'],
                 on_the_way:['이동 중','var(--cool)'], in_progress:['진행 중','var(--cool)'],
-                completed:['완료','var(--good)'], cancelled:['취소','var(--bad)'],
+                completed:['완료','var(--good)'], auto:['자동 종료','var(--amber)'], cancelled:['취소','var(--bad)'],
                 no_show:['노쇼','var(--bad)'] };
 const BCOLS = [
   { k:'booking_no',   h:'예약번호', l:1 },
@@ -1554,18 +1556,20 @@ function drawBk() {
       b.profiles && b.profiles.full_name, b.profiles && b.profiles.phone,
       b.services && b.services.name, b.hotel_name, b.address]
       .some(v => String(v || '').toLowerCase().includes(q)));
-  if ($('bkst').value)   rows = rows.filter(b => b.status === $('bkst').value);
+  // '완료'는 마사지사·관리자가 끝낸 것, '자동 종료'는 매시 자동 완료(auto_completed) (2026-12-06)
+  const stOf = (b) => b.status === 'completed' && b.auto_completed ? 'auto' : b.status;
+  if ($('bkst').value)   rows = rows.filter(b => stOf(b) === $('bkst').value);
   if ($('bkcity').value) rows = rows.filter(b => b.city_code === $('bkcity').value);
   if ($('bkunpaid').checked) rows = rows.filter(b => !b.is_paid);
   if ($('bknone').checked)   rows = rows.filter(b => !b.provider_id);
   if ($('bkout').checked)    rows = rows.filter(isOutOfArea);
   rows = sortRows('bk', rows, BCOLS);
 
-  const cnt = (st) => base.filter(b => b.status === st).length;
+  const cnt = (st) => base.filter(b => stOf(b) === st).length;
   $('bk-note').innerHTML =
     `최근 <b>${num(base.length)}건</b> · 요청됨 <b>${num(cnt('requested'))}</b>`
     + ` · 진행 중 <b>${num(cnt('confirmed') + cnt('on_the_way') + cnt('in_progress'))}</b>`
-    + ` · 완료 <b>${num(cnt('completed'))}</b> · 취소·노쇼 <b>${num(cnt('cancelled') + cnt('no_show'))}</b>`
+    + ` · 완료(마사지사 확인) <b>${num(cnt('completed'))}</b> · 자동 종료 <b>${num(cnt('auto'))}</b> · 취소·노쇼 <b>${num(cnt('cancelled') + cnt('no_show'))}</b>`
     + (BKS.some(isOutOfArea)
         ? ` · <b style="color:var(--bad)">범위 밖 ${num(BKS.filter(isOutOfArea).length)}</b>` : '')
     + (copies.size && !$('bkfan').checked ? ` · 다른 분이 수락해 자동 취소된 사본 ${num(copies.size)}건 숨김` : '')
@@ -1581,7 +1585,7 @@ function drawBk() {
   $('bk').innerHTML = '<div class="scroll"><table class="tbl">'
     + thead('bk', BCOLS, true)
     + '<tbody>' + pg.rows.map(b => {
-      const st = BK_ST[b.status] || [b.status, 'var(--ink-soft)'];
+      const st = BK_ST[stOf(b)] || [b.status, 'var(--ink-soft)'];
       const done = b.status === 'completed', canc = b.status === 'cancelled';
       return `<tr>
         <td class="l"><div style="font-weight:600">${esc(b.booking_no || b.id.slice(0, 8))}</div>
