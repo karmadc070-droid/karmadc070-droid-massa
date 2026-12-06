@@ -150,7 +150,8 @@ begin
       select pr.display_name as name, pr.photo_url, pr.rating, pr.review_count,
              pr.base_district as district, pr.fee_tier::text as tier,
              count(b.id)::int                                       as bookings,
-             count(b.id) filter (where b.status = 'completed')::int  as done,
+             count(b.id) filter (where b.status = 'completed' and not b.auto_completed)::int as done,
+             count(b.id) filter (where b.status = 'completed' and b.auto_completed)::int     as auto_done,
              coalesce(sum(b.amount_vnd) filter (where b.status = 'completed'), 0)::bigint as gmv,
              coalesce(sum(round(b.amount_vnd * coalesce(b.fee_rate, 0.20)))
                         filter (where b.status = 'completed'), 0)::bigint as fee
