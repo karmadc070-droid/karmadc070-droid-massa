@@ -2294,3 +2294,9 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - 지난 자동 완료 표시는 /var/log/massa_expire.log 의 실행 시각과 completed_at 이 맞는 것만(매시=같은 now(), 자정=date 뒤 30초 이내). 29건.
 - 채팅: 기존 guard_no_contact_in_message 가 이미 베트남 번호·메신저 이름을 막고 있었다. 해외 번호(+, 82 1x)와 'xin số/sđt/số liên lạc/전화번호/연락처' 표현을 추가. 앱은 hint=contact_blocked 를 번역 문구로 보여 준다(전에는 한국어 원문이 그대로 떴다).
 - 재현 DB: 운영 public·auth 를 pg_dump --schema-only --no-privileges 로 받아 로컬 PG16 에. --no-privileges 라 테스트에서 authenticated 에 표 권한을 준다.
+
+## 2026-12-06 18:20 Baoanh 거짓 완료 2건 취소, 자동 종료 보상 유지
+- MS-261205-8148, MS-261206-3025 를 status=cancelled, cancelled_by=admin, completed_at=null 로 바꿨다. 이전 행은 VPS /root/backups/baoanh_before_20261206.json.
+- 두 건에는 referral_rewards·partner_bookings 행이 없어 되돌릴 보상이 없었다.
+- 지난 예약을 뒤늦게 정정한 것이라 같은 트랜잭션에서 손님 취소 알림(notifications 2행)을 지웠다. 푸시는 나가지 않았다.
+- 사용자 결정: 자동 종료(auto_completed)에도 추천인 보상과 파트너 수수료를 지금처럼 붙인다. 마사지사가 완료를 깜빡할 수 있기 때문이다. 트리거는 그대로 둔다.
