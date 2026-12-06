@@ -706,7 +706,7 @@ function render(d) {
   // 수익 — 수수료는 거래액의 정확히 같은 비율이라 선을 하나 더 그으면 모양이 겹칠 뿐이다.
   // 그래서 그래프는 거래액 하나만 그리고, 수수료는 숫자로 적는다.
   $('money-note').innerHTML =
-    `완료된 예약의 거래액입니다. ${esc(label)} 거래액 <b>${esc(vnd(tot.gmv))}</b> 중 `
+    `완료·자동 종료된 예약의 거래액입니다. ${esc(label)} 거래액 <b>${esc(vnd(tot.gmv))}</b> 중 `
     + `수수료 <b style="color:var(--amber)">${esc(vnd(totRev))}</b>. `
     + `요율은 마사지사 등급에 따라 ${esc(tierTxt)} 이고, 예약이 들어온 시점의 요율로 계산됩니다.`;
   $('c-money').innerHTML = area(S,
@@ -738,7 +738,7 @@ function render(d) {
                       : '<div class="av"></div>'}
         <div style="min-width:0">
           <div class="nm">${esc(x.name || '(이름 없음)')}${tierChip(x.tier, tiers)}</div>
-          <div class="mt">예약 ${num(x.bookings)} · 완료 ${num(x.done)}
+          <div class="mt">예약 ${num(x.bookings)} · 완료 ${num(x.done)} · 자동 종료 ${num(x.auto_done || 0)}
             ${x.rating != null ? ' · ★' + Number(x.rating).toFixed(1) : ''}
             ${x.district ? ' · ' + esc(x.district) : ''}</div>
           <div class="mt">${vnd(x.gmv)} · 수수료 ${vnd(x.fee)}</div>
@@ -794,7 +794,7 @@ async function loadActivity() {
 
   $('act-note').innerHTML =
     `전체 예약 <b>${num(tot.got || 0)}건</b> · 수락 <b>${num(tot.accepted || 0)}건</b>`
-    + ` · 완료 <b>${num(tot.completed || 0)}건</b>`
+    + ` · 완료(마사지사 확인) <b>${num(tot.completed || 0)}건</b> · 자동 종료 <b>${num(tot.auto_done || 0)}건</b>`
     + (noDev ? ` · <b class="owe">알림 OFF 마사지사 ${num(noDev)}명</b>` : '')
     + `<br>'알림' 이 0 이면 예약이 들어와도 그 사람 휴대폰에는 아무것도 뜨지 않습니다.`
     + ` 앱에 로그인한 적이 없거나, 로그인했어도 알림을 켜지 않은 것입니다.`
@@ -824,6 +824,7 @@ const ACOLS = [
   { k: 'accept_rate', h: '수락률',      t: 'n', v: (r) => r.accept_rate == null ? -1 : r.accept_rate },
   { k: 'accept_sec',  h: '평균 수락',   t: 'n', v: (r) => r.accept_sec == null ? 1e9 : r.accept_sec },
   { k: 'completed',   h: '완료',        t: 'n' },
+  { k: 'auto_done',   h: '자동 종료',   t: 'n' },
   { k: 'rejected',    h: '거절',        t: 'n' },
   { k: 'cancelled',   h: '취소',        t: 'n' },
   { k: 'visit_days',  h: '앱 들어온 날', t: 'n' },
@@ -1171,7 +1172,7 @@ async function loadFraud() {
     if (p90 && (b.amount_vnd || 0) > p90 * 1.5) { score += 25; why.push('평소보다 큰 금액'); }
     const cancels = mine.filter(x => x.status === 'cancelled' || x.status === 'rejected').length;
     if (cancels >= 2) { score += 25; why.push('취소·거절 이력 ' + cancels + '회'); }
-    if (b.status === 'completed' && !b.is_paid) { score += 20; why.push('완료됐는데 미결제'); }
+    if (b.status === 'completed' && !b.is_paid) { score += 20; why.push(b.auto_completed ? '자동 종료됐는데 미결제' : '완료됐는데 미결제'); }
     if (!b.hotel_name && !b.address) { score += 10; why.push('주소·호텔 정보 없음'); }
     if (score >= 40) FRAUD.push({ b, score, why });
   });
@@ -1196,7 +1197,7 @@ function drawFraud() {
     return `<div class="apc">
       <h4>${esc(b.booking_no || b.id.slice(0, 8))}
         <span class="tag" style="color:${t[1]}">위험 ${esc(t[0])} · ${f.score}점</span></h4>
-      <div class="meta">${esc(vnd(b.amount_vnd))} · ${esc((BK_ST[b.status] || [b.status])[0])}
+      <div class="meta">${esc(vnd(b.amount_vnd))} · ${esc((BK_ST[stOf(b)] || [b.status])[0])}
         · ${b.is_paid ? '결제완료' : '미결제'} · ${esc(b.hotel_name || b.address || '위치 미입력')}</div>
       <div class="meta" style="color:var(--bad)">${esc(f.why.join(' · '))}</div>
     </div>`;
@@ -1491,6 +1492,8 @@ const BK_ST = { requested:['요청됨','var(--amber)'], confirmed:['확정','var
                 on_the_way:['이동 중','var(--cool)'], in_progress:['진행 중','var(--cool)'],
                 completed:['완료','var(--good)'], auto:['자동 종료','var(--amber)'], cancelled:['취소','var(--bad)'],
                 no_show:['노쇼','var(--bad)'] };
+// '완료'는 마사지사·관리자가 끝낸 것, '자동 종료'는 매시 자동 완료(auto_completed) (2026-12-06)
+const stOf = (b) => b.status === 'completed' && b.auto_completed ? 'auto' : b.status;
 const BCOLS = [
   { k:'booking_no',   h:'예약번호', l:1 },
   { k:'cust',         h:'고객',     l:1, v:(b)=> b.profiles ? (b.profiles.full_name || '') : '' },
@@ -1556,8 +1559,6 @@ function drawBk() {
       b.profiles && b.profiles.full_name, b.profiles && b.profiles.phone,
       b.services && b.services.name, b.hotel_name, b.address]
       .some(v => String(v || '').toLowerCase().includes(q)));
-  // '완료'는 마사지사·관리자가 끝낸 것, '자동 종료'는 매시 자동 완료(auto_completed) (2026-12-06)
-  const stOf = (b) => b.status === 'completed' && b.auto_completed ? 'auto' : b.status;
   if ($('bkst').value)   rows = rows.filter(b => stOf(b) === $('bkst').value);
   if ($('bkcity').value) rows = rows.filter(b => b.city_code === $('bkcity').value);
   if ($('bkunpaid').checked) rows = rows.filter(b => !b.is_paid);
