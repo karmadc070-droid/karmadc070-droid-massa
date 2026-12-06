@@ -4815,6 +4815,14 @@ const DICT = {
   '퇴근 — 손님에게 보이지 않습니다': ['Đã nghỉ — khách không nhìn thấy bạn',
     'Off duty — customers cannot see you', '已下班 — 客人看不到您', '退勤 — お客様に表示されません'],
   '바꾸지 못했습니다.': ['Không thay đổi được.', 'Could not change it.', '无法更改。', '変更できませんでした。'],
+  '예약 시각 30분 전부터 도착을 누를 수 있어요.': ['Bạn chỉ bấm "Đã đến" được từ 30 phút trước giờ hẹn.',
+    'You can tap Arrived from 30 minutes before the booking time.', '预约时间前30分钟起才能点“已到达”。', '予約時刻の30分前から「到着」を押せます。'],
+  '예약 시각(늦게 수락했으면 수락 시각)에서 30분이 지나야 완료를 누를 수 있어요.': ['Bạn chỉ bấm "Hoàn thành" được sau giờ hẹn 30 phút (nếu nhận muộn thì sau lúc nhận 30 phút).',
+    'You can tap Complete 30 minutes after the booking time (or after you accepted, if later).', '预约时间（若接单较晚则为接单时间）30分钟后才能点“完成”。', '予約時刻（遅れて受けた場合は受けた時刻）から30分後に「完了」を押せます。'],
+  '연락처·외부 메신저는 보낼 수 없어요. 대화와 예약은 앱 채팅에서 해 주세요.': ['Không gửi được số điện thoại hay mạng xã hội khác. Vui lòng trao đổi và đặt lịch trong ứng dụng.',
+    'Phone numbers and other messengers cannot be sent. Please chat and book inside the app.', '不能发送电话号码或其他通讯软件。请在应用内聊天和预约。', '電話番号や外部メッセンジャーは送れません。会話と予約はアプリ内でお願いします。'],
+  '🔒 안전과 보호를 위해 연락은 이 앱 채팅으로만 해 주세요. 전화번호·외부 메신저는 보낼 수 없습니다.': ['🔒 Để an toàn và được bảo vệ, vui lòng chỉ liên lạc qua chat trong ứng dụng. Không gửi được số điện thoại hay mạng xã hội khác.',
+    '🔒 For your safety and protection, please contact each other only through this in-app chat. Phone numbers and other messengers cannot be sent.', '🔒 为了安全与保障，请只通过本应用聊天联系。不能发送电话号码或其他通讯软件。', '🔒 安全と保護のため、連絡はこのアプリのチャットだけでお願いします。電話番号や外部メッセンジャーは送れません。'],
   '수락': ['Nhận', 'Accept', '接受', '受ける'],
   '거절': ['Từ chối', 'Decline', '拒绝', '断る'],
   '채팅': ['Nhắn tin', 'Chat', '聊天', 'チャット'],
@@ -5312,6 +5320,13 @@ function appendChat(m) {
 // 손님이 보내면 1.1초 뒤 봇이 sender_role:'provider' 로 가짜 답장을 DB 에 넣고 있었다.
 // "오늘 저녁 시간대 가능합니다" 같은 고정 문장이라, 마사지사가 파트너 채팅을 열면
 // 자기가 한 적 없는 약속이 자기 이름으로 찍혀 있었다. 다시 넣지 말 것.
+// 채팅 맨 위 안내 — 번호를 주고받아 앱 밖에서 거래하지 않도록 (2026-12-06). 서버도 연락처를 막는다(guard_no_contact_in_message)
+function chatSafetyNote(wrap) {
+  const n = document.createElement('div');
+  n.style.cssText = 'margin:8px 10px 4px;padding:9px 12px;border-radius:10px;background:#EAF4F2;color:#1E5E5E;font-size:12.5px;line-height:1.55';
+  n.textContent = T('🔒 안전과 보호를 위해 연락은 이 앱 채팅으로만 해 주세요. 전화번호·외부 메신저는 보낼 수 없습니다.');
+  wrap.appendChild(n);
+}
 window.openChat = async function (pid, name) {
   if (!SESSION) { openAuth(); return; }
   // 채팅은 예약을 마친 뒤에만 연다 — 앱을 거치지 않는 직거래를 막기 위함
@@ -5326,7 +5341,7 @@ window.openChat = async function (pid, name) {
   CHAT_PID = pid;
   document.getElementById('chat').dataset.title = name;
   window.go('chat');
-  const wrap = document.getElementById('chatMsgs'); wrap.innerHTML = '';
+  const wrap = document.getElementById('chatMsgs'); wrap.innerHTML = ''; chatSafetyNote(wrap);
   const { data } = await sb.from('messages').select('*').eq('customer_id', SESSION.user.id).eq('provider_id', pid).order('created_at');
   // 비어 있을 때 띄우던 "○○입니다. 무엇을 도와드릴까요?" 를 뺐다 — 마사지사가 보낸 말이 아니다.
   // 대신 아직 대화가 없다는 안내만 둔다.
@@ -5350,7 +5365,7 @@ window.sendChat = async function () {
   const { data, error } = await sb.from('messages')
     .insert({ customer_id: CHAT_CID || SESSION.user.id, provider_id: CHAT_PID, sender_role: CHAT_AS, body: v })
     .select().single();
-  if (error) { alert(T('보내지 못했습니다.') + ' ' + error.message); return; }
+  if (error) { alert(error.hint === 'contact_blocked' ? T('연락처·외부 메신저는 보낼 수 없어요. 대화와 예약은 앱 채팅에서 해 주세요.') : T('보내지 못했습니다.') + ' ' + error.message); return; }
   if (data) appendChat(data);
   // 답장은 마사지사가 파트너 채팅에서 직접 보낸다. 실시간 구독(chatChannel)이 받아 띄운다.
 };
@@ -5472,6 +5487,7 @@ async function loadIncoming() {
     .order('created_at', { ascending: false }).limit(30);
   if (error) { wrap.innerHTML = '<div class="notice">' + rEsc(error.message) + '</div>'; return; }
   const list = data || [];
+  window.INC_BK = Object.fromEntries(list.map(b => [b.id, b]));
   if (!list.length) { stopSharing(); wrap.innerHTML = dutyHtml + '<div class="notice">' + rEsc(T('아직 받은 신청이 없습니다.')) + '</div>'; return; }
   const when = iso => { const d = new Date(iso); const p2 = n => String(n).padStart(2, '0');
     return p2(d.getMonth() + 1) + '/' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
@@ -5750,7 +5766,7 @@ window.openChatAsProvider = async function (bookingId, customerId, providerId) {
   CHAT_CID = customerId;
   document.getElementById('chat').dataset.title = T('손님');
   window.go('chat');
-  const wrap = document.getElementById('chatMsgs'); wrap.innerHTML = '';
+  const wrap = document.getElementById('chatMsgs'); wrap.innerHTML = ''; chatSafetyNote(wrap);
   const { data } = await sb.from('messages').select('*')
     .eq('customer_id', customerId).eq('provider_id', providerId).order('created_at');
   if (!data || !data.length) {
@@ -5839,10 +5855,16 @@ window.departIncoming = async function (id) {
   startSharing(id);
   loadIncoming();
 };
+// 예약 시각 전에는 수락·출발만 (2026-12-06). 서버 guard_booking_write 와 같은 기준으로 먼저 안내한다
+const TOO_EARLY = { too_early_arrive: '예약 시각 30분 전부터 도착을 누를 수 있어요.',
+  too_early_complete: '예약 시각(늦게 수락했으면 수락 시각)에서 30분이 지나야 완료를 누를 수 있어요.' };
+function earlyMsg(error) { return error && TOO_EARLY[error.hint] ? T(TOO_EARLY[error.hint]) : null; }
 window.arriveIncoming = async function (id) {
+  const b = (window.INC_BK || {})[id];
+  if (b && Date.now() < new Date(b.scheduled_at).getTime() - 30 * 60000) { alert(T(TOO_EARLY.too_early_arrive)); return; }
   const { data, error } = await sb.from('bookings').update({ status: 'in_progress' })
     .eq('id', id).eq('status', 'on_the_way').select('id');
-  if (error || !data || !data.length) { alert(T('바꾸지 못했습니다.') + (error ? ' ' + error.message : '')); loadIncoming(); return; }
+  if (error || !data || !data.length) { alert(earlyMsg(error) || T('바꾸지 못했습니다.') + (error ? ' ' + error.message : '')); loadIncoming(); return; }
   stopSharing();
   loadIncoming();
 };
@@ -5860,10 +5882,14 @@ window.cancelIncoming = async function (id, prev) {
 // 완료 — 관리자 '완료 처리'와 같은 값(status·completed_at)을 보낸다. completed_at 은 가드가 서버 시각으로 덮어 찍는다.
 // 손님 알림('서비스가 완료되었습니다. 평가를 남겨주세요')은 notify_booking_event 가 보내고, 정산·수수료는 서버가 completed_at 으로 센다.
 window.completeIncoming = async function (id) {
+  const b = (window.INC_BK || {})[id];
+  if (b && Date.now() < Math.max(new Date(b.scheduled_at).getTime(), new Date(b.accepted_at || b.scheduled_at).getTime()) + 30 * 60000) {
+    alert(T(TOO_EARLY.too_early_complete)); return;
+  }
   if (!confirm(T('서비스를 마쳤나요? 완료로 바꾸면 되돌릴 수 없습니다.'))) return;
   const { data, error } = await sb.from('bookings').update({ status: 'completed', completed_at: new Date().toISOString() })
     .eq('id', id).eq('status', 'in_progress').select('id');
-  if (error || !data || !data.length) { alert(T('바꾸지 못했습니다.') + (error ? ' ' + error.message : '')); loadIncoming(); return; }
+  if (error || !data || !data.length) { alert(earlyMsg(error) || T('바꾸지 못했습니다.') + (error ? ' ' + error.message : '')); loadIncoming(); return; }
   loadIncoming();
 };
 
