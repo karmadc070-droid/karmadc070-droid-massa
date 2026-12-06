@@ -2305,3 +2305,10 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - 사용자 지적: 최종 완료(마사지사 확인)가 아니면 '완료'라고 쓰면 안 된다.
 - 마사지사 순위·마사지사 활동(admin_dashboard top, admin_provider_activity)은 완료와 자동 종료를 따로 센다. 이상 예약 목록은 자동 종료 건을 '자동 종료'로 표시한다. 거래액 설명은 '완료·자동 종료된 예약의 거래액'(보상·수수료는 자동 종료에도 붙으므로 거래액에는 포함).
 - 손님·마사지사 앱(index.html STATUS_KO)은 아직 자동 종료도 '완료'로 보인다.
+
+## 2026-12-06 19:15 예약 상태 이름과 완료 흐름 (사용자 결정)
+- 상태: 요청(requested) → 수락(confirmed) → 이동 중·진행 중 → 완료(마사지사가 누름) / 자동 완료(auto_completed) / 취소 / 노쇼. 앱은 stLabel(b) 가 언어별로 바로 고른다('요청'·'수락'은 DICT 에 버튼 뜻으로 있어서 사전을 쓰지 않음).
+- 끝나는 시각(scheduled_at + 코스 시간)에 완료 안 누른 마사지사에게 complete_reminder 알림 1번(remind_complete_bookings, bookings.complete_reminded_at).
+- 끝나는 시각 + 2시간이 지나면 자동 완료(complete_stale_bookings, 전에는 1시간). 크론은 매시 7분 → 10분마다 remind → complete.
+- '2시간'은 끝나는 시각부터 센다고 가정하고 사용자에게 알림. iOS 앱 화면 문구는 다음 스토어 빌드부터.
+- 서버 백업: /root/backups/*-20261206-1915 (앱·관리자 index, crontab), send-push 는 index.ts.bak-approved-i18n-<시각>.
