@@ -2334,3 +2334,4 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - 남은 일: 안드로이드·iOS 빌드 제출(사용자 확인 후), 새 빌드가 풀린 뒤 위치 허용 푸시(area_prompt, provider_area 없는 승인 마사지사) 발송. send-push 는 모르는 kind 면 DB title/body 를 그대로 쓴다.
 - (12/11 14:00) 스토어 제출: Codemagic 무료 macOS 448/500 분에서 시작. 안드로이드 #23(3분 58초) 1.1.115 → Play 초안 → 출시 노트 ko/en/vi → 검토 제출('검토 중인 변경사항'). iOS #51 은 pod install 실패 — @capacitor-community/admob ^8.3.0 이 8.5.1 로 풀렸고 8.4+ 의 podspec 이 WebViewNativeUIEngine 에 의존하는데 CocoaPods 에서 찾지 못했다. capacitor/package.json 을 8.3.0 으로 고정(1.0.27 이 쓰던 버전, 의존성 Google-Mobile-Ads-SDK 13.11.0·UMP 만) → #52 성공. 안드로이드 1.1.115 는 8.5.1 로 빌드됐다(JS API 동일).
 - App Store Connect 는 로그인 세션이 만료돼 심사 제출을 사장님 로그인 뒤로 미뤘다.
+- (12/11 14:05) 사장님 로그인 뒤 App Store Connect 1.0.28 에 빌드 75 선택, '이 버전에서 업그레이드된 사항' ko·vi·en 입력, 심사 제출(심사 대기 중). 위치 허용 푸시는 두 스토어에서 풀린 뒤 보낸다.

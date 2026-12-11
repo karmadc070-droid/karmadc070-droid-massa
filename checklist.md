@@ -5293,5 +5293,5 @@ vi:
 - [x] 웹 배포(app.massaviet.com) 확인
 - [x] 안드로이드 1.1.115(Codemagic #23) Play 프로덕션 출시 노트 ko/en/vi 넣고 검토 제출 (12/11, AD_ID 경고는 이전과 같이 '권한 없이 출시')
 - [x] iOS 1차 빌드 #51 실패 — pod install 에서 WebViewNativeUIEngine 없음(admob ^8.3.0 이 8.5.1 로 풀림) → admob 8.3.0 고정, #52 IPA 업로드 성공
-- [ ] iOS 1.0.28 App Store Connect 심사 제출 — 로그인 필요(사장님)
+- [x] iOS 1.0.28(빌드 75) App Store 심사 제출 — 출시 노트 한국어·베트남어·영어 (12/11 14:05, 심사 대기 중)
 - [ ] 새 빌드 풀린 뒤 위치 허용 푸시 발송
