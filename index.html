@@ -230,6 +230,14 @@
   .pf-trans b { color: var(--text); text-decoration: underline; }
   .prov-pin { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); background: #EAF1EC center/cover no-repeat; box-sizing: border-box; }
   #trackMap { position: relative; z-index: 0; height: 55vh; border-radius: 12px; overflow: hidden; margin: 10px 0; background: #EAF1EC; }
+  /* 손님 지도 — 근처 마사지사 (2026-12-11) */
+  #provMap { position: relative; z-index: 0; height: 62vh; border-radius: 12px; overflow: hidden; margin: 10px 0; background: #EAF1EC; }
+  .mp-pin { position: relative; display: flex; flex-direction: column; align-items: center; width: 150px; margin-left: -51px; }
+  .mp-pin .prov-pin { width: 48px; height: 48px; }
+  .mp-lbl { margin-top: 2px; max-width: 150px; padding: 1px 7px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 11.5px; font-weight: 700; color: #1F4E5F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-cnt { position: absolute; top: -4px; left: 88px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #E5484D; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; box-sizing: border-box; }
+  .mp-me { width: 14px; height: 14px; border-radius: 50%; background: #2F80ED; border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(47,128,237,.25); box-sizing: border-box; }
+  .home-mapbtn { display: flex; align-items: center; justify-content: space-between; margin: 0 16px 12px; padding: 12px 16px; border-radius: 14px; background: #EAF1EC; color: #1F4E5F; font-weight: 700; font-size: 15px; cursor: pointer; }
   .pf-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 16px; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
   .pf-detail-row { display: flex; justify-content: space-between; font-size: 13px; }
   .pf-detail-row span:last-child { color: #E8A33D; font-weight: bold; }
@@ -519,6 +527,7 @@
         <span class="hicon" onclick="openNotifications()">🔔<i class="hdot"></i></span>
       </div>
     </div>
+    <div class="home-mapbtn" onclick="openProvMap()"><span>🗺️ <span>지도에서 마사지사 찾기</span></span><span>→</span></div>
     <div class="banner b1 photo-text" onclick="go('thList')">
       <img class="bphoto" src="masaage1_b.png" alt="마사지 홈서비스" onerror="this.style.display='none'">
       <div class="shade"></div>
@@ -4498,6 +4507,16 @@ const DICT = {
   '마사지사가 오는 중입니다': ['Chuyên viên đang đến', 'Your therapist is on the way', '按摩师正在赶来', 'セラピストが向かっています'],
   '예약 장소': ['Địa điểm đặt lịch', 'Booking location', '预约地点', '予約場所'],
   '마지막 갱신': ['Cập nhật lần cuối', 'Last updated', '最后更新', '最終更新'],
+  '지도에서 마사지사 찾기': ['Tìm kỹ thuật viên trên bản đồ', 'Find therapists on the map', '在地图上找技师', '地図でセラピストを探す'],
+  '내 주변 마사지사': ['Kỹ thuật viên gần tôi', 'Therapists near me', '我附近的技师', '近くのセラピスト'],
+  '위치는 약 1km 범위로만 보입니다.': ['Vị trí chỉ hiển thị trong phạm vi khoảng 1km.', 'Locations are shown only within about 1 km.', '位置仅显示在约1公里范围内。', '位置は約1km範囲でのみ表示されます。'],
+  '내 위치': ['Vị trí của tôi', 'My location', '我的位置', '現在地'],
+  '지금 지도에 보이는 마사지사가 없습니다. 목록에서 찾아 주세요.': ['Hiện chưa có kỹ thuật viên nào trên bản đồ. Hãy tìm trong danh sách.', 'No therapists on the map right now. Please browse the list.', '目前地图上没有技师，请在列表中查找。', '現在地図に表示できるセラピストがいません。一覧から探してください。'],
+  '내 위치를 켜 주세요': ['Hãy bật vị trí của bạn', 'Please turn on your location', '请开启您的位置', '位置情報をオンにしてください'],
+  '위치를 허용하면 손님 지도에 내 사진이 약 1km 범위로 보여 근처 손님의 신청을 받기 쉬워집니다. 정확한 주소는 보이지 않습니다.': ['Khi bật vị trí, ảnh của bạn sẽ hiện trên bản đồ của khách trong phạm vi khoảng 1km, giúp bạn dễ nhận đơn từ khách ở gần. Địa chỉ chính xác sẽ không hiển thị.', 'If you allow location, your photo appears on the customer map within about 1 km, so nearby customers can book you more easily. Your exact address is never shown.', '允许定位后，您的照片会以约1公里范围显示在顾客地图上，更容易接到附近顾客的预约。不会显示准确地址。', '位置情報を許可すると、お客様の地図にあなたの写真が約1km範囲で表示され、近くのお客様から予約を受けやすくなります。正確な住所は表示されません。'],
+  '나중에': ['Để sau', 'Later', '稍后', '後で'],
+  '위치 허용': ['Cho phép vị trí', 'Allow location', '允许定位', '位置情報を許可'],
+  '위치가 켜졌습니다. 손님 지도에 보입니다.': ['Đã bật vị trí. Bạn sẽ hiện trên bản đồ của khách.', 'Location is on. You now appear on the customer map.', '定位已开启，您将显示在顾客地图上。', '位置情報がオンになりました。お客様の地図に表示されます。'],
   '마사지사가 도착했습니다.': ['Chuyên viên đã đến.', 'Your therapist has arrived.', '按摩师已到达。', 'セラピストが到着しました。'],
   '위치 공유가 끝났습니다.': ['Đã kết thúc chia sẻ vị trí.', 'Location sharing has ended.', '位置共享已结束。', '位置共有は終了しました。'],
   '아직 위치가 오지 않았습니다. 마사지사 앱이 켜져 있으면 곧 보입니다.': ['Chưa nhận được vị trí. Vị trí sẽ hiện ngay khi chuyên viên mở ứng dụng.', 'No location yet. It will appear shortly while the therapist has the app open.', '尚未收到位置。按摩师打开应用后很快就会显示。', 'まだ位置が届いていません。セラピストがアプリを開いていれば、まもなく表示されます。'],
@@ -5793,8 +5812,8 @@ window.openChatAsProvider = async function (bookingId, customerId, providerId) {
     }).subscribe();
 };
 
-// Leaflet 은 지도를 처음 열 때만 불러온다 (첫 화면 로딩을 늘리지 않으려고). 지금은 손님의 '오는 중 보기' 에만 쓴다.
-// 2026-10-27 사장님 결정 — 예약 전에는 마사지사 위치(대략 위치 포함)를 어디에도 보이지 않는다. 사진 핀 지도는 걷어냈다.
+// Leaflet 은 지도를 처음 열 때만 불러온다 (첫 화면 로딩을 늘리지 않으려고). 손님의 '오는 중 보기' 와 '근처 마사지사 지도' 에 쓴다.
+// 2026-10-27 결정(예약 전 위치 비공개)은 2026-12-11 사장님 결정으로 바뀌었다 — 약 1km 칸 대략 위치만 지도에 보인다(openProvMap).
 const LEAFLET = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
 let leafletP = null;
 function loadLeaflet() {
@@ -5980,6 +5999,118 @@ window.openTrack = async function (bookingId) {
   pull();
 };
 
+// ── 손님 지도 — 근처 마사지사 (2026-12-11 사장님 결정) ─────────────
+// 위치는 마사지사가 앱을 열 때 저장한 약 1km 칸이다(서버 set_my_area 가 소수 둘째 자리로 자른다).
+// 24시간 안에 갱신한 승인·활동 중인 사람만 map_providers 가 내준다. 사진·이름·시작가는 이미 받아 둔 CACHE 에서 붙인다.
+// 같은 칸 여러 명은 핀 하나 + 인원수, 누르면 목록. 한 명 핀은 바로 프로필(거기서 예약 신청).
+let PMAP = null;
+window.closeProvMap = function () {
+  if (PMAP) PMAP.remove();
+  PMAP = null;
+  const ov = document.getElementById('provMapSheet');
+  if (ov) ov.style.display = 'none';
+};
+window.openProvMap = async function () {
+  closeProvMap();
+  let ov = document.getElementById('provMapSheet');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'provMapSheet'; ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(20,25,28,.5);display:flex;align-items:flex-end;justify-content:center'; document.body.appendChild(ov); }
+  ov.innerHTML = '<div class="svc-sheet"><div class="svc-grip"></div>'
+    + '<div class="svc-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
+    + '<span>🗺️ ' + rEsc(T('내 주변 마사지사')) + '</span><button class="chip" id="provMapClose">' + rEsc(T('닫기')) + '</button></div>'
+    + '<div id="provMap"></div><div class="hint" id="provMapHint">' + rEsc(T('위치는 약 1km 범위로만 보입니다.')) + '</div></div>';
+  ov.style.display = 'flex';
+  ov.querySelector('#provMapClose').onclick = closeProvMap;
+  ov.onclick = e => { if (e.target === ov) closeProvMap(); };
+  const hint = txt => { const el = document.getElementById('provMapHint'); if (el) el.textContent = txt; };
+  if (!MYPOS) askMyPos(false);   // 이미 허용했으면 조용히 받는다. 권한창은 여기서 띄우지 않는다
+  let rows, ps;
+  try {
+    await loadLeaflet();
+    [{ data: rows }, { data: ps }] = await Promise.all([sb.rpc('map_providers'), sb.from('provider_services').select('provider_id, service_id')]);
+  } catch (e) { hint(T('지도를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.')); return; }
+  if (!document.getElementById('provMap') || ov.style.display === 'none') return;   // 불러오는 사이에 닫았다
+  const now = Date.now();
+  const byId = {};
+  (CACHE.providers || []).forEach(p => { if (!(p.suspended_until && new Date(p.suspended_until).getTime() > now)) byId[p.id] = p; });
+  const svcIds = {};
+  (ps || []).forEach(r => (svcIds[r.provider_id] = svcIds[r.provider_id] || []).push(r.service_id));
+  // 코스를 따로 고르지 않은 마사지사(대부분)는 예약 메뉴처럼 종류별 전체 코스(masseur=massage, therapist=therapist_care)로 본다
+  const fromPrice = p => {
+    const own = (svcIds[p.id] || []).map(id => CACHE.services.find(s => s.id === id)).filter(Boolean);
+    const cat = p.kind === 'therapist' ? 'therapist_care' : 'massage';
+    const v = (own.length ? own : CACHE.services.filter(s => s.category === cat)).map(s => priceOf(s, p)).filter(n => n > 0);
+    return v.length ? Math.min(...v).toLocaleString() + '₫~' : '';
+  };
+  const cells = {};
+  (rows || []).forEach(r => { const p = byId[r.provider_id]; if (!p) return; const k = r.lat + ',' + r.lng; (cells[k] = cells[k] || []).push(p); });
+  const keys = Object.keys(cells);
+  const me = MYPOS ? [MYPOS.lat, MYPOS.lng] : null;
+  PMAP = L.map('provMap').setView(me || (keys.length ? keys[0].split(',').map(Number) : [21.0285, 105.8342]), 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(PMAP);
+  if (me) L.marker(me, { icon: L.divIcon({ className: '', html: '<div class="mp-me"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }), title: T('내 위치') }).addTo(PMAP);
+  const goProf = id => { closeProvMap(); openProfile(id); };
+  keys.forEach(k => {
+    const list = cells[k], p = list[0];
+    const lbl = rEsc(p.display_name) + (fromPrice(p) ? ' · ' + fromPrice(p) : '');
+    const html = '<div class="mp-pin"><div class="prov-pin" style="background-image:url(&quot;' + rEsc(encodeURI(avatarFor(p))) + '&quot;)"></div>'
+      + '<div class="mp-lbl">' + lbl + '</div>' + (list.length > 1 ? '<div class="mp-cnt">' + list.length + '</div>' : '') + '</div>';
+    const m = L.marker(k.split(',').map(Number), { icon: L.divIcon({ className: '', html, iconSize: [48, 70], iconAnchor: [24, 24] }), title: p.display_name }).addTo(PMAP);
+    if (list.length === 1) { m.on('click', () => goProf(p.id)); return; }
+    const box = document.createElement('div');
+    box.style.cssText = 'max-height:240px;overflow:auto;min-width:170px';
+    list.forEach(q => {
+      const it = document.createElement('div');
+      it.style.cssText = 'display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer';
+      it.innerHTML = '<div class="prov-pin" style="width:34px;height:34px;border-width:2px;background-image:url(&quot;' + rEsc(encodeURI(avatarFor(q))) + '&quot;)"></div>'
+        + '<div><b>' + rEsc(q.display_name) + '</b><div style="font-size:12px;color:#666">' + fromPrice(q) + '</div></div>';
+      it.onclick = () => goProf(q.id);
+      box.appendChild(it);
+    });
+    m.bindPopup(box);
+  });
+  if (!keys.length) hint(T('지금 지도에 보이는 마사지사가 없습니다. 목록에서 찾아 주세요.'));
+  else if (!me) PMAP.fitBounds(keys.map(k => k.split(',').map(Number)), { padding: [40, 40], maxZoom: 14 });
+  setTimeout(() => { if (PMAP) PMAP.invalidateSize(); }, 50);
+};
+
+// ── 마사지사 — 앱을 열 때 대략 위치 저장 (2026-12-11) ─────────────
+// 한 번 허용한 기기에서는 묻지 않고 조용히 받아 set_my_area 로 보낸다(서버가 약 1km 칸으로 자른다).
+// 아직 허용하지 않았으면 앱을 열 때마다 이유를 먼저 보이고 '허용' 을 누를 때만 권한창을 띄운다.
+// 거절해 둔 기기(denied)는 권한창이 다시 뜨지 않으므로 묻지 않는다 — 계정 화면 위치 줄에서 설정으로 안내한다.
+function saveProvArea(pos) {
+  if (!pos) return;
+  sb.rpc('set_my_area', { p_lat: pos.lat, p_lng: pos.lng }).then(({ error }) => { if (error) console.warn('대략 위치 저장 실패', error.message); });
+}
+async function askProvArea() {
+  if (!(await myProviderIds()).length) return;
+  let ov = document.getElementById('areaAsk');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'areaAsk'; ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(20,25,28,.5);display:flex;align-items:flex-end;justify-content:center'; document.body.appendChild(ov); }
+  ov.innerHTML = '<div class="svc-sheet"><div class="svc-grip"></div>'
+    + '<div class="svc-title">📍 ' + rEsc(T('내 위치를 켜 주세요')) + '</div>'
+    + '<div class="hint" style="font-size:14px;line-height:1.5">' + rEsc(T('위치를 허용하면 손님 지도에 내 사진이 약 1km 범위로 보여 근처 손님의 신청을 받기 쉬워집니다. 정확한 주소는 보이지 않습니다.')) + '</div>'
+    + '<div style="display:flex;gap:8px;margin-top:14px"><button class="chip" id="areaLater" style="flex:1">' + rEsc(T('나중에')) + '</button>'
+    + '<button class="bookbtn" id="areaOk" style="flex:2">' + rEsc(T('위치 허용')) + '</button></div></div>';
+  ov.style.display = 'flex';
+  ov.querySelector('#areaLater').onclick = () => { ov.style.display = 'none'; };
+  ov.querySelector('#areaOk').onclick = async () => {
+    ov.style.display = 'none';
+    const pos = await askMyPos(true);
+    if (pos) { try { localStorage.setItem('massa.area', '1'); } catch (e) {} saveProvArea(pos); showToast(T('위치가 켜졌습니다. 손님 지도에 보입니다.')); }
+  };
+}
+window.askProvArea = askProvArea;
+async function initProvArea() {
+  if (!(await myProviderIds()).length) return;
+  let st = 'prompt';
+  try { if (navigator.permissions && navigator.permissions.query) st = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch (e) {}
+  let ok = false; try { ok = localStorage.getItem('massa.area') === '1'; } catch (e) {}
+  if (st === 'granted' || ok) { saveProvArea(await askMyPos(false)); return; }
+  if (st !== 'denied') askProvArea();
+}
+
 // 알림
 function notiAgo(iso) { const d = (Date.now() - new Date(iso).getTime()) / 1000; if (d < 3600) return Math.max(1, Math.floor(d / 60)) + ' <span>분 전</span>'; if (d < 86400) return Math.floor(d / 3600) + ' <span>시간 전</span>'; return Math.floor(d / 86400) + ' <span>일 전</span>'; }
 async function renderNotifications() {
@@ -6006,6 +6137,7 @@ async function openChatTap() {
 window.tapNoti = function (kind, pid) {
   if ((kind === 'promo_provider' || kind === 'rebook') && pid) { openProfile(pid); return; }   // rebook: 완료 14일 뒤 재예약 (2026-10-29)
   if (kind === 'booking_new') { openIncoming(); return; }
+  if (kind === 'area_prompt') { initProvArea(); return; }   // 위치 허용 안내 푸시 (2026-12-11)
   if (/^chat/.test(kind)) { openChatTap(); return; }
   if (kind === 'referral_reward') { openCouponsFresh(); return; }
   if (kind === 'referral_bonus' || kind === 'invite_promo') { openInvite(); return; }
@@ -6164,8 +6296,8 @@ function openLoginIfAsked() {
   if (!/[?&]login=1\b/.test(location.search)) return;
   if (window.openAccount) openAccount();   // 이미 로그인돼 있으면 계정 화면, 아니면 로그인 창
 }
-load().then(() => { trackVisit(); initMyPos(); openLoginIfAsked(); BOOTED = true; openPushTap(); },
-            () => { trackVisit(); initMyPos(); openLoginIfAsked(); BOOTED = true; openPushTap(); });
+load().then(() => { trackVisit(); initMyPos(); initProvArea(); openLoginIfAsked(); BOOTED = true; openPushTap(); },
+            () => { trackVisit(); initMyPos(); initProvArea(); openLoginIfAsked(); BOOTED = true; openPushTap(); });
 </script>
 </body>
 </html>
