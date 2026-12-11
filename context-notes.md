@@ -2332,3 +2332,5 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - 마사지사 쪽: initProvArea(앱 켤 때) — 권한 granted 또는 이 기기에서 허용한 적 있음(localStorage massa.area)이면 조용히 저장. prompt 면 매번 안내 시트(나중에/위치 허용). denied 면 권한창이 다시 안 뜨므로 묻지 않는다. 푸시 kind 'area_prompt' 를 누르면 initProvArea.
 - 시험: 로컬 서버 + fetch 가로채기로 map_providers 가짜 5행(실제 마사지사 id) → 핀 4개(같은 칸 2명 숫자 2), 팝업 → 프로필 열림 확인. 마사지사 안내 시트는 마사지사 계정 로그인이 필요해 화면으로는 확인 못 함.
 - 남은 일: 안드로이드·iOS 빌드 제출(사용자 확인 후), 새 빌드가 풀린 뒤 위치 허용 푸시(area_prompt, provider_area 없는 승인 마사지사) 발송. send-push 는 모르는 kind 면 DB title/body 를 그대로 쓴다.
+- (12/11 14:00) 스토어 제출: Codemagic 무료 macOS 448/500 분에서 시작. 안드로이드 #23(3분 58초) 1.1.115 → Play 초안 → 출시 노트 ko/en/vi → 검토 제출('검토 중인 변경사항'). iOS #51 은 pod install 실패 — @capacitor-community/admob ^8.3.0 이 8.5.1 로 풀렸고 8.4+ 의 podspec 이 WebViewNativeUIEngine 에 의존하는데 CocoaPods 에서 찾지 못했다. capacitor/package.json 을 8.3.0 으로 고정(1.0.27 이 쓰던 버전, 의존성 Google-Mobile-Ads-SDK 13.11.0·UMP 만) → #52 성공. 안드로이드 1.1.115 는 8.5.1 로 빌드됐다(JS API 동일).
+- App Store Connect 는 로그인 세션이 만료돼 심사 제출을 사장님 로그인 뒤로 미뤘다.

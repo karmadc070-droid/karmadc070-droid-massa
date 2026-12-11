@@ -5291,5 +5291,7 @@ vi:
 - [x] 손님 지도 시트(사진·이름·시작가, 같은 칸 인원수, 프로필로 이동) — 홈 '지도에서 마사지사 찾기'
 - [x] 마사지사 앱 열 때 대략 위치 저장·허용 안내 시트, 푸시 kind area_prompt 처리
 - [x] 웹 배포(app.massaviet.com) 확인
-- [ ] 안드로이드·iOS 새 빌드 제출 (사용자 확인 필요)
+- [x] 안드로이드 1.1.115(Codemagic #23) Play 프로덕션 출시 노트 ko/en/vi 넣고 검토 제출 (12/11, AD_ID 경고는 이전과 같이 '권한 없이 출시')
+- [x] iOS 1차 빌드 #51 실패 — pod install 에서 WebViewNativeUIEngine 없음(admob ^8.3.0 이 8.5.1 로 풀림) → admob 8.3.0 고정, #52 IPA 업로드 성공
+- [ ] iOS 1.0.28 App Store Connect 심사 제출 — 로그인 필요(사장님)
 - [ ] 새 빌드 풀린 뒤 위치 허용 푸시 발송
