@@ -2312,3 +2312,12 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - 끝나는 시각 + 2시간이 지나면 자동 완료(complete_stale_bookings, 전에는 1시간). 크론은 매시 7분 → 10분마다 remind → complete.
 - '2시간'은 끝나는 시각부터 센다고 가정하고 사용자에게 알림. iOS 앱 화면 문구는 다음 스토어 빌드부터.
 - 서버 백업: /root/backups/*-20261206-1915 (앱·관리자 index, crontab), send-push 는 index.ts.bak-approved-i18n-<시각>.
+
+## 2026-12-11 신규 마사지사 17명 첫 사진 유니폼 변환 (Gemini 웹)
+- 대상: new_list.ps1 결과 17명(12/2 Smile ~ 12/10 hana spa 2명). `python dl_new.py p` → p01~p17, plist.txt, p_new_sheet.jpg. apply_n.ps1 이 plist.txt 도 읽게 함.
+- 방식: gemini.google.com/image 로 바로 열면 '이미지 만들기' 모드라 메뉴를 거치지 않아도 된다. 원본·ref_uniform.png 를 file_upload 로 첨부 → 가로세로 비율 3:4 → 프롬프트 → 전송.
+- 결과 받기: 생성 이미지가 blob: URL 이라 fetch 는 막힘(확장 프로그램이 fetch 를 가로챔). img 를 canvas 에 그려 PNG 로 만들고, 이 탭에서 window.open('http://127.0.0.1:8769/','recvp') 로 연 recv 창에 postMessage → kids\ep09\stills\pNN.jpg 로 저장 → pNN_gemini.png 로 옮김. 다른 탭이 연 'recv' 창은 이름으로 못 찾는다(빈 탭이 새로 열림).
+- 프롬프트: 12/2 와 같은 'Clothing swap only… keep the head exactly…' 에 "Half-body portrait framed from the top of the head to the waist, face large and clear" 를 넣었다. 'head to hips' 로 한 p01 1차는 전신에 가깝게 나와 얼굴이 작아서 다시 만들었다(p01_gemini_try1.png 보관).
+- 개별 지시: p01 고양이 귀 머리띠·목걸이 제거, p02 사진 위 시간·주소 글자 무시, p03·p10 앉은 자세→선 자세, p03 보라 조명·가방 제거, p04 뒤 포스터·사람 제거, p05·p08·p12 얼굴 만지는 손 내림, p06 기존 갈색 유니폼 교체, p07·p14 문신 안 보이게, p15 팔찌 제거·머리 만지는 손 내림, p16 재킷·가방 제거, p17 휴대폰·시계 제거.
+- 결과: 17명 교체, verify 77 0 77. 원본은 저장소에 그대로 남음.
+- 이 작업은 키즈 9화 사진과 같은 Gemini 이미지 한도를 쓴다(18장 사용).

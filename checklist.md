@@ -5281,3 +5281,7 @@ vi:
 - [x] 로컬 재현 DB 테스트 10개 PASS(sql/test_booking_complete_guard.sql) → 운영 적용(백업 /root/backups/massa-pre-completeguard-202612061752.dump) → app·admin index.html 만 scp 교체(백업 *.bak-20261206) → 실화면 확인(예약 표 '완료(마사지사 확인) 6 · 자동 종료 26')
 - [ ] iOS 앱은 index.html 을 번들하므로 다음 스토어 빌드 때 새 안내 문구가 들어간다(서버 규칙은 이미 적용)
 - [ ] Baoanh 거짓 완료 2건(MS-261205-8148, MS-261206-3025) 처리 — 사용자 결정 대기
+
+## 2026-12-11 신규 마사지사 17명 첫 사진 유니폼 변환
+- [x] 12/2~12/10 가입 17명(p01~p17) 첫 사진을 Gemini 웹으로 유니폼(가슴 "massa") 변환 → uniform_put.py 로 교체
+- [x] verify: 77명 중 유니폼 77, 미변환 0
