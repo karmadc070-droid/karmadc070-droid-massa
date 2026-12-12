@@ -6071,8 +6071,10 @@ window.openProvMap = async function () {
     });
     m.bindPopup(box);
   });
+  // 내 주변 20km 안에 아무도 없으면(다른 도시·해외) 마사지사가 있는 지역 전체가 보이게 넓힌다
+  const near = me && keys.some(k => { const [a, b] = k.split(',').map(Number); return Math.hypot(a - me[0], (b - me[1]) * Math.cos(me[0] * Math.PI / 180)) < 0.18; });
   if (!keys.length) hint(T('지금 지도에 보이는 마사지사가 없습니다. 목록에서 찾아 주세요.'));
-  else if (!me) PMAP.fitBounds(keys.map(k => k.split(',').map(Number)), { padding: [40, 40], maxZoom: 14 });
+  else if (!near) PMAP.fitBounds(keys.map(k => k.split(',').map(Number)), { padding: [40, 40], maxZoom: 14 });
   setTimeout(() => { if (PMAP) PMAP.invalidateSize(); }, 50);
 };
 
