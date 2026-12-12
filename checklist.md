@@ -5316,3 +5316,8 @@ vi:
 - 결과: 커밋 e928355, app.massaviet.com 배포 확인, check_syntax 0 오류, scripts/test_report_chat.js 4/4 통과, 8건 rejected(열린 신고는 kim chi 2건만)
 - [ ] iOS 앱 반영은 다음 Codemagic 빌드(무료 시간 약 494/500분)
 - [ ] 실기기에서 마사지사 계정으로 채팅 🚩 흐름 확인
+
+## 2026-12-12 지역 검색 박닌·박장 (사용자: 박닌·박장이 안 보임, 중국인 손님 많은 곳)
+- 확인: 박닌은 목록에 있었다(regions bacninh). 박장은 2025-07 개편으로 박닌성에 합쳐져 따로 없다 → '박장' 검색 0건
+- [x] 데이터만 변경: bacninh 이름을 '박닌 (박장)' / 'Bắc Ninh (Bắc Giang)' / 'Bac Ninh (Bac Giang)' 로. 앱 코드 변경 없음, 옛 앱도 다음 실행부터 반영
+- [x] Playwright 로 실서버 확인: '박닌'·'박장'·'bắc ninh'·'bac giang' 모두 '박닌 (박장)' 1건
