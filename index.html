@@ -4099,11 +4099,11 @@ async function submitApplication() {
   AP_SVC_SEL = new Set(); syncApSvcChip();
 }
 
-window.openReport = (name, pid) => {
+window.openReport = (name, pid, type = 'provider') => {
   if (!SESSION) { openAuth(); return; }
   const reason = prompt('신고 사유를 입력하세요 (' + name + ')');
   if (!reason) return;
-  sb.from('reports').insert({ reporter_id: SESSION.user.id, target_type: 'provider', target_id: pid, target_name: name, reason }).then(({ error }) => alert(error ? '실패: ' + error.message : '신고가 접수되었습니다. 24시간 내에 검토합니다.'));
+  sb.from('reports').insert({ reporter_id: SESSION.user.id, target_type: type, target_id: pid, target_name: name, reason }).then(({ error }) => alert(error ? '실패: ' + error.message : '신고가 접수되었습니다. 24시간 내에 검토합니다.'));
 };
 // ── 사용자 차단 (UGC 안전 장치) — 차단한 제공자는 목록·검색에서 숨겨진다 ──
 let BLOCKED = new Set();
@@ -4124,7 +4124,17 @@ window.toggleBlock = async (pid, name) => {
     BLOCKED.add(pid); alert('차단했습니다. 목록에서 숨겨집니다.'); window.go('home');
   }
 };
-window.reportChat = () => {
+window.reportChat = async () => {
+  // 마사지사가 손님 채팅에서 누르면 예전엔 자기 자신이 신고됐다. 취소하려던 경우가 대부분이라 먼저 나눈다 (2026-12-12)
+  if (CHAT_AS === 'provider') {
+    if (CHAT_BID && confirm(T('예약을 취소하려면 [확인], 손님을 신고하려면 [취소]를 눌러 주세요.'))) {
+      const { data: b } = await sb.from('bookings').select('status').eq('id', CHAT_BID).single();
+      if (b && b.status !== 'cancelled' && b.status !== 'completed') { cancelIncoming(CHAT_BID, b.status); return; }
+      alert(T('이미 끝났거나 취소된 예약입니다.')); return;
+    }
+    if (CHAT_CID) openReport(T('손님'), CHAT_CID, 'customer');
+    return;
+  }
   if (!CHAT_PID) return;
   const p = (CACHE.providers || []).find(x => x.id === CHAT_PID);
   openReport(p ? p.display_name : '제공자', CHAT_PID);
@@ -4821,6 +4831,8 @@ const DICT = {
   '삭제에 실패했습니다:': ['Xóa thất bại:', 'Delete failed:', '删除失败：', '削除に失敗しました:'],
   '결제 처리 실패:': ['Xử lý thanh toán thất bại:', 'Payment failed:', '支付处理失败：', '決済処理に失敗しました:'],
   '신고 사유를 입력하세요': ['Nhập lý do báo cáo', 'Enter a reason for the report', '请输入举报理由', '通報理由を入力してください'],
+  '예약을 취소하려면 [확인], 손님을 신고하려면 [취소]를 눌러 주세요.': ['Muốn hủy lịch hẹn thì bấm [OK], muốn báo cáo khách thì bấm [Hủy].', 'To cancel this booking press [OK]. To report the customer press [Cancel].', '要取消预约请按[确定]，要举报客人请按[取消]。', '予約をキャンセルするなら[OK]、お客様を通報するなら[キャンセル]を押してください。'],
+  '이미 끝났거나 취소된 예약입니다.': ['Lịch hẹn này đã kết thúc hoặc đã bị hủy.', 'This booking is already finished or cancelled.', '该预约已结束或已取消。', 'この予約はすでに終了またはキャンセルされています。'],
   'AI 변환 실패 — 원본 사진을 유지합니다.': ['Chuyển đổi AI thất bại — giữ nguyên ảnh gốc.', 'AI conversion failed — keeping the original photo.', 'AI转换失败 — 保留原图。', 'AI変換に失敗しました — 元の写真を維持します。'],
   '인증 테라피스트': ['Chuyên viên đã xác minh', 'Verified therapist', '认证理疗师', '認証セラピスト'],
   '예상 금액': ['Dự kiến', 'Estimated', '预计金额', 'お見積り'],
@@ -5339,7 +5351,7 @@ window.openFilterSheet = function (screenId) {
 
 let CHAT_PID = null, chatChannel = null;
 // 같은 화면을 손님도 마사지사도 쓴다. 누가 보고 있는지에 따라 '내 말' 쪽이 뒤집힌다.
-let CHAT_AS = 'customer', CHAT_CID = null;
+let CHAT_AS = 'customer', CHAT_CID = null, CHAT_BID = null;
 function appendChat(m) {
   const wrap = document.getElementById('chatMsgs'); if (!wrap) return;
   if (wrap.querySelector('[data-mid="' + m.id + '"]')) return;
@@ -5793,6 +5805,7 @@ window.openChatAsProvider = async function (bookingId, customerId, providerId) {
   CHAT_AS = 'provider';
   CHAT_PID = providerId;
   CHAT_CID = customerId;
+  CHAT_BID = bookingId;
   document.getElementById('chat').dataset.title = T('손님');
   window.go('chat');
   const wrap = document.getElementById('chatMsgs'); wrap.innerHTML = ''; chatSafetyNote(wrap);
