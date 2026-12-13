@@ -5329,3 +5329,4 @@ vi:
 - [x] scripts/android-gradle-patch.py: release 에 minifyEnabled true + proguard-rules.pro 에 Capacitor 플러그인 keep 규칙. codemagic.yaml 산출물에 mapping.txt 추가
 - [x] 임시 폴더에서 패치 스크립트 시험(서명 주입·minifyEnabled true·keep 규칙 추가 확인)
 - [ ] 다음 Android Codemagic 빌드(무료 macOS 시간 약 494/500 — 1/1 초기화 뒤)에 적용 → Play 업로드 때 mapping.txt 도 올리기 → 실기기에서 로그인·푸시·위치·광고 동작 확인(R8 로 플러그인이 깨지지 않았는지)
+- [ ] 위치 허용 재알림 sql/push_area_prompt_1214.sql — 12/14 19:00(베트남) 발송 예약(사용자 승인 12/13). 시험 rollback 대상 65명
