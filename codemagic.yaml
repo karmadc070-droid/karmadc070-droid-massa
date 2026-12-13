@@ -465,6 +465,7 @@ workflows:
     artifacts:
       - android/app/build/outputs/**/*.aab
       - android/app/build/outputs/**/*.apk
+      - android/app/build/outputs/mapping/release/mapping.txt
     # 크롬이 .aab 를 끝까지 안 받아 줘서 손으로 올리는 길이 막혔다 (2026-10-19).
     # Codemagic 이 Play 에 직접 올린다. submit_as_draft 라서 자동으로 공개되지는 않고,
     # 프로덕션에 초안으로 올라간다. 게시 버튼은 사람이 누른다.

@@ -22,6 +22,26 @@ SIGNING = """
     }
 """
 
+# Play Vitals 'DEX 코드 최적화가 기준점 미만(난독화 0%)' 경고 대응 (2026-12-13, 해결 기한 2027-02).
+# release 에 R8 을 켠다. Capacitor 는 플러그인 클래스·@PluginMethod 를 리플렉션으로 찾으므로 지킨다.
+PRO = "android/app/proguard-rules.pro"
+KEEP = """
+# massa: Capacitor 플러그인은 이름으로 찾아 부른다 — 난독화하면 JS 에서 못 부른다
+-keep public class * extends com.getcapacitor.Plugin { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keepclassmembers class * { @com.getcapacitor.PluginMethod public <methods>; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+"""
+
+
+def enable_r8(src: str):
+    out, n = re.subn(r"minifyEnabled\s+false", "minifyEnabled true", src, count=1)
+    if n != 1:
+        return src, False
+    with open(PRO, "a", encoding="utf-8") as f:
+        f.write(KEEP)
+    return out, True
+
 
 def main() -> int:
     try:
@@ -51,8 +71,12 @@ def main() -> int:
         print("★ buildTypes.release 를 찾지 못했다")
         return 1
 
+    out, r8 = enable_r8(out)
+    if not r8:
+        print("★ release 의 minifyEnabled false 를 찾지 못했다")
+        return 1
     open(GRADLE, "w", encoding="utf-8").write(out)
-    print("서명 설정 주입 완료")
+    print("서명 설정 주입 완료 · R8 켬")
     return 0
 
 

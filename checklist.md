@@ -5323,3 +5323,9 @@ vi:
 - [x] Playwright 로 실서버 확인: '박닌'·'박장'·'bắc ninh'·'bac giang' 모두 '박닌 (박장)' 1건
 - [x] 박닌 아래 공단 주변 프엉·사 15곳 추가(sql/regions_bacninh_wards.sql, 2025-07 개편 이름): 낀박·보끄엉·부닌·합린·남선·뜨선·동응우옌·옌퐁·꿰보·프엉리에우·투안타인·비엣옌·넨·박장·다마이. 익명 REST 로 15줄 확인. 좌표는 대략값(거리 계산용)
 - [ ] 박닌 활동 마사지사 모집 홍보(중국인 손님 많은 공단 지역)
+
+## 2026-12-13 Play Vitals 'DEX 코드 최적화 기준점 미만(난독화 0%)' (1.1.115, 해결 기한 2027-02)
+- 원인: Codemagic 이 cap add android 로 만든 build.gradle 의 release 가 minifyEnabled false(R8 꺼짐)
+- [x] scripts/android-gradle-patch.py: release 에 minifyEnabled true + proguard-rules.pro 에 Capacitor 플러그인 keep 규칙. codemagic.yaml 산출물에 mapping.txt 추가
+- [x] 임시 폴더에서 패치 스크립트 시험(서명 주입·minifyEnabled true·keep 규칙 추가 확인)
+- [ ] 다음 Android Codemagic 빌드(무료 macOS 시간 약 494/500 — 1/1 초기화 뒤)에 적용 → Play 업로드 때 mapping.txt 도 올리기 → 실기기에서 로그인·푸시·위치·광고 동작 확인(R8 로 플러그인이 깨지지 않았는지)
