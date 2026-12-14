@@ -5330,3 +5330,4 @@ vi:
 - [x] 임시 폴더에서 패치 스크립트 시험(서명 주입·minifyEnabled true·keep 규칙 추가 확인)
 - [ ] 다음 Android Codemagic 빌드(무료 macOS 시간 약 494/500 — 1/1 초기화 뒤)에 적용 → Play 업로드 때 mapping.txt 도 올리기 → 실기기에서 로그인·푸시·위치·광고 동작 확인(R8 로 플러그인이 깨지지 않았는지)
 - [ ] 위치 허용 재알림 sql/push_area_prompt_1214.sql — 12/14 19:00(베트남) 발송 예약(사용자 승인 12/13). 시험 rollback 대상 65명
+- [x] 12/14 21:00 KST 위치 허용 재알림 발송(sql/push_area_prompt_1214.sql) → INSERT 61(12/13 시험 때 65명, 그사이 지역을 정한 사람은 빠짐). push_result sent 31 · no_device 30 · failed 0. provider_area 허용 테라피스트 1명(12/13) → 6명
