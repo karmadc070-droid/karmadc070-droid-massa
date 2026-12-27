@@ -5345,3 +5345,6 @@ vi:
 - [x] 채팅 읽음 표시: DB messages.read_at 추가 + mark_messages_read(p_customer,p_provider) security definer 함수(대화 당사자만, 상대가 보낸 것만). UPDATE 정책은 열지 않음. 운영 DB 적용·schema reload, 트랜잭션 시험(남=0건, 마사지사=손님 메시지 2건 읽음, rollback). 앱: 채팅 열 때·열린 채로 새 말 받을 때 읽음 처리, 실시간 UPDATE 로 내 말풍선에 '읽음'(5개 언어). 커밋 9147744, 배포 md5 일치
 - [ ] 실기기 두 대(손님·마사지사)로 읽음 표시 확인
 - [x] 마사지사 자동 출퇴근: providers.auto_duty/auto_on/auto_off(+auto_on_last/auto_off_last 서버 전용), guard_provider_write 허용 칸에 3개 추가, apply_auto_duty()(가장 최근 지난 출근·퇴근 시각을 한 번만 적용, 정지 기간엔 안 켬), VPS crontab */5(/var/log/massa_auto_duty.log). 트랜잭션 시험: 켜기·손으로 끈 뒤 유지·끄기·본인 수정 모두 OK(rollback). 앱: 받은 신청 화면 출퇴근 카드에 '⏰ 자동 출퇴근' 줄과 설정 시트(5개 언어). 커밋 79b3eb2, 배포 md5 일치
+- [x] 채팅 글 속 http(s) 주소를 눌러 열리는 링크로(지도 링크는 폰 지도 앱으로)
+- [x] 채팅 번역: 상대 말풍선 아래 '🔤 번역'(누를 때만, 다시 누르면 접힘) → 새 엣지 함수 chat-translate(대화 당사자만, 파파고 source=auto → 실패 시 구글, 화면 언어로). VPS volumes/functions/chat-translate 배포·functions 재시작. 실제 토큰 시험: 당사자=번역 OK('왜 대답 안 해'), 남=거절
+- [x] 마사지사 받은 신청 카드 📍 장소 옆 '🗺️ 지도 보기'(좌표 있으면 좌표+place_id, 없으면 호텔명·주소로 구글 지도 검색)
