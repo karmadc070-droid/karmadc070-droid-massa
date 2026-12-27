@@ -5348,3 +5348,5 @@ vi:
 - [x] 채팅 글 속 http(s) 주소를 눌러 열리는 링크로(지도 링크는 폰 지도 앱으로)
 - [x] 채팅 번역: 상대 말풍선 아래 '🔤 번역'(누를 때만, 다시 누르면 접힘) → 새 엣지 함수 chat-translate(대화 당사자만, 파파고 source=auto → 실패 시 구글, 화면 언어로). VPS volumes/functions/chat-translate 배포·functions 재시작. 실제 토큰 시험: 당사자=번역 OK('왜 대답 안 해'), 남=거절
 - [x] 마사지사 받은 신청 카드 📍 장소 옆 '🗺️ 지도 보기'(좌표 있으면 좌표+place_id, 없으면 호텔명·주소로 구글 지도 검색)
+- 12/27 13:15 KST 웹 반영 재확인: app.massaviet.com·massa-seven.vercel.app 둘 다 로컬 index.html 과 md5 같음, 커밋 모두 push. ★ 스토어 앱(안드로이드도 Capacitor)은 index.html 을 번들에 넣으므로 빌드해야 반영됨 — 앞서 '안드로이드 즉시 반영'이라 한 건 틀림.
+- [ ] Codemagic 무료 빌드 시간 소진(Enable billing 안내) → 사용자 결정: 1/1 초기화까지 기다렸다가 iOS(1.0.28)·Android 빌드. 심사 제출은 사용자 확인 후
