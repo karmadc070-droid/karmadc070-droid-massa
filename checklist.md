@@ -5338,3 +5338,4 @@ vi:
 - [x] 3·4. 안드로이드 15 앱이 상태바·하단 내비까지 그려 겹치던 문제 → .phone 에 env(safe-area-inset-top/bottom) 여백
 - [x] check_syntax 0 오류, 커밋 c22ed2d, push, vps-deploy-app.sh(scp 후 bash 실행 — 파이프로 넘기면 한글이 깨져 4단계에서 멈춤) → app.massaviet.com md5 일치. 안드로이드 TWA 즉시 반영, iOS 는 다음 빌드 때
 - [ ] 실기기(안드로이드)에서 위·아래 여백 확인 — 크롬 확장 연결이 끊겨 PC 에서 화면 확인 못 함
+- [x] 추가 요청: '{km}km 밖은 방문이 어려워 {n}명을 숨겼습니다' 문구도 제거(안 쓰게 된 hiddenFar 변수 정리). 커밋 d2a55f6, 배포 md5 일치
