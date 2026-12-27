@@ -185,6 +185,9 @@
   /* 내가 보낸 말을 상대가 읽으면 말풍선 안에 '읽음' 이 붙는다 (2026-12-27) */
   .bmsg .rd { display: none; font-size: 10.5px; opacity: .75; margin-left: 8px; white-space: nowrap; }
   .bmsg.me.read .rd { display: inline; }
+  /* 상대 말 번역 (2026-12-27) */
+  .bmsg .trbtn { font-size: 11.5px; color: #2E8B8B; margin-top: 4px; cursor: pointer; }
+  .bmsg .trout { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #D5DEDB; color: #1E5E5E; }
   .noti-row { display: flex; gap: 12px; padding: 16px 4px; border-bottom: 1px solid #EEF2F0; }
   .noti-ico { width: 42px; height: 42px; border-radius: 50%; background: #EAF1EC; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
   .noti-title { font-weight: bold; font-size: 15px; }
@@ -4493,6 +4496,11 @@ const DICT = {
   '테라피스트가 프론트에 문의 후 연락': ['Chuyên viên sẽ hỏi lễ tân rồi liên hệ', 'Therapist will ask the front desk and contact you', '理疗师询问前台后联系', 'セラピストがフロントに確認後連絡'],
   '현금 (VND)': ['Tiền mặt (VND)', 'Cash (VND)', '现金 (VND)', '現金 (VND)'],
   '읽음': ['Đã xem', 'Read', '已读', '既読'],
+  '번역': ['Dịch', 'Translate', '翻译', '翻訳'],
+  '번역 중…': ['Đang dịch…', 'Translating…', '翻译中…', '翻訳中…'],
+  '번역하지 못했습니다': ['Không dịch được', 'Could not translate', '无法翻译', '翻訳できませんでした'],
+  '원문만 보기': ['Chỉ xem bản gốc', 'Show original only', '只看原文', '原文のみ表示'],
+  '지도 보기': ['Xem bản đồ', 'View map', '查看地图', '地図を見る'],
   '자동 출퇴근': ['Tự động bật/tắt ca', 'Auto on/off duty', '自动上下班', '自動出退勤'],
   '출근': ['Bắt đầu', 'Start', '上班', '出勤'],
   '퇴근': ['Kết thúc', 'End', '下班', '退勤'],
@@ -5386,14 +5394,50 @@ let CHAT_AS = 'customer', CHAT_CID = null, CHAT_BID = null;
 function appendChat(m) {
   const wrap = document.getElementById('chatMsgs'); if (!wrap) return;
   if (wrap.querySelector('[data-mid="' + m.id + '"]')) return;
-  const d = document.createElement('div'); d.className = 'bmsg ' + (m.sender_role === CHAT_AS ? 'me' : 'bot'); d.dataset.mid = m.id; d.textContent = m.body;
+  const d = document.createElement('div'); d.className = 'bmsg ' + (m.sender_role === CHAT_AS ? 'me' : 'bot'); d.dataset.mid = m.id;
+  chatLinkify(d, m.body);
   if (m.sender_role === CHAT_AS) {
     const rd = document.createElement('span'); rd.className = 'rd'; rd.textContent = T('읽음'); d.appendChild(rd);
     if (m.read_at) d.classList.add('read');
+  } else {
+    // 상대가 보낸 말은 내 화면 언어로 번역해 볼 수 있다 (2026-12-27). 누를 때만 번역한다(비용)
+    const tb = document.createElement('div'); tb.className = 'trbtn'; tb.textContent = '🔤 ' + T('번역');
+    tb.onclick = () => chatTranslate(m.id, d, tb);
+    d.appendChild(tb);
   }
   wrap.appendChild(d); wrap.scrollTop = wrap.scrollHeight;
   // 상대가 보낸 말이 채팅 화면이 열려 있을 때 오면 바로 읽음으로 바꾼다
   if (m.sender_role !== CHAT_AS && !m.read_at && document.getElementById('chat').offsetParent) markChatRead();
+}
+// 채팅 글 속 주소(http·https)를 눌러 바로 열 수 있게 링크로 만든다 (2026-12-27).
+// 지도 링크(maps.app.goo.gl 등)는 폰에서 지도 앱으로 열린다. innerHTML 을 쓰지 않고 글자 조각으로 붙인다.
+function chatLinkify(el, text) {
+  const re = /https?:\/\/[^\s<>"']+/g;
+  let last = 0, mm;
+  while ((mm = re.exec(text))) {
+    if (mm.index > last) el.appendChild(document.createTextNode(text.slice(last, mm.index)));
+    const a = document.createElement('a');
+    a.href = mm[0]; a.textContent = mm[0]; a.target = '_blank'; a.rel = 'noopener';
+    a.style.cssText = 'color:inherit;text-decoration:underline;word-break:break-all';
+    el.appendChild(a);
+    last = mm.index + mm[0].length;
+  }
+  if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+}
+// 상대 메시지 번역 — 서버 함수(chat-translate)가 대화 당사자인지 따지고 파파고·구글로 번역한다
+async function chatTranslate(mid, bubble, btn) {
+  const old = bubble.querySelector('.trout');
+  if (old) { old.remove(); btn.textContent = '🔤 ' + T('번역'); return; }   // 한 번 더 누르면 접는다
+  btn.textContent = '🔤 ' + T('번역 중…');
+  let txt = null;
+  try {
+    const { data, error } = await sb.functions.invoke('chat-translate', { body: { message_id: mid, target: LANG } });
+    if (!error && data && data.translated) txt = data.translated;
+  } catch (e) {}
+  if (!txt) { btn.textContent = '🔤 ' + T('번역하지 못했습니다'); return; }
+  const out = document.createElement('div'); out.className = 'trout'; out.textContent = txt;
+  bubble.insertBefore(out, btn);
+  btn.textContent = '🔤 ' + T('원문만 보기');
 }
 // 상대가 보낸 메시지를 읽음으로 바꾼다. 권한은 서버 함수(mark_messages_read)가 따진다.
 let _markT = null;
@@ -5610,6 +5654,12 @@ async function loadIncoming() {
   };
   wrap.innerHTML = dutyHtml + list.map(b => {
     const place = [b.hotel_name, b.room_number].filter(Boolean).join(' ') || b.address || '-';
+    // 손님 위치를 지도에서 바로 본다 (2026-12-27). 장소 검색으로 고른 예약은 좌표로, 손으로 적은 곳은 이름으로 찾는다
+    const mapQ = (b.lat != null && b.lng != null)
+      ? b.lat + ',' + b.lng + (b.place_id ? '&query_place_id=' + encodeURIComponent(b.place_id) : '')
+      : ([b.hotel_name, b.address].filter(Boolean).join(' ') ? encodeURIComponent([b.hotel_name, b.address].filter(Boolean).join(' ')) : '');
+    const mapLink = mapQ ? ' <a href="https://www.google.com/maps/search/?api=1&query=' + mapQ + '" target="_blank" rel="noopener"'
+      + ' style="color:#2E8B8B;font-weight:700;white-space:nowrap">🗺️ ' + rEsc(T('지도 보기')) + '</a>' : '';
     const acts = b.status === 'requested'
       ? '<button class="chip sel" onclick="acceptIncoming(\'' + b.id + '\')">' + rEsc(T('수락')) + '</button>'
         + '<button class="chip" onclick="rejectIncoming(\'' + b.id + '\')">' + rEsc(T('거절')) + '</button>'
@@ -5632,7 +5682,7 @@ async function loadIncoming() {
       + '<div style="color:var(--muted);font-size:13px;margin-top:6px;line-height:1.7">'
       + cuLine(CU[b.id])
       + '🕒 ' + when(b.scheduled_at) + '<br>'
-      + '📍 ' + rEsc(place) + '<br>'
+      + '📍 ' + rEsc(place) + mapLink + '<br>'
       + '💆 ' + rEsc((b.services && b.services.name) || '-') + '<br>'
       + '💰 ' + Number(b.amount_vnd || 0).toLocaleString() + '₫</div>'
       + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' + acts
