@@ -5352,3 +5352,18 @@ vi:
 - [ ] Codemagic 무료 빌드 시간 소진(Enable billing 안내) → 사용자 결정: 1/1 초기화까지 기다렸다가 iOS(1.0.28)·Android 빌드. 심사 제출은 사용자 확인 후
 - [x] 마사지사 받은 신청 카드 장소를 마사지사 화면 언어로: place_id 있으면 places-search(placeId, lang) 로 이름·주소 다시 받기, 없으면 chat-translate(booking_id) 로 호텔명만 번역(주소를 넣으면 베트남어 성조가 깨짐 — 시험에서 확인). 결과는 폰 localStorage 에 저장. 시험: 인터콘티넨탈 하노이 랜드마크 → 'InterContinental Hanoi Landmark72 · Lô E6 Đường Phạm Hùng…'. 스토어 앱엔 1/1 빌드 때 반영
 - 12/27 Zalo 앱 생성 다시 시도(사용자가 Cloudflare 체크) → 여전히 'Tài khoản Zalo chưa được xác thực'. developers.zalo.me 는 계정 eKYC(định danh) 필요. 사이트 로그인 이름 Deppark. 사용자 확인 대기
+- [x] 12/27 파트너 신청 "이미 등록 신청이 있습니다" 문의 확인: 해당 계정(0932571205, Hằng)은 10/31 승인·활성 상태라 트리거가 막은 것. block_duplicate_provider 문구를 승인/심사중으로 나눔(sql/provider_dup_msg.sql, DB 적용·롤백 테스트 OK). 신청 화면의 실패·접수·빈칸 안내를 사용자 언어로 번역(DICT 6개 추가). 커밋 b069fe2, app.massaviet.com 배포 md5 일치. 스토어 앱은 1/1 빌드 후 반영.
+- [ ] 확인 필요: 마사지사·홈뷰티 두 종류 동시 신청 시 두 번째 insert가 같은 트리거에 막힐 수 있음(같은 profile_id). 사용자 결정 대기.
+- [x] 12/27 22:1x 사진 느림 원인: 저장소 원본 PNG(1.7~2.2MB)를 한국 VPS에서 바로 받음. thumb()로 /storage/v1/render/image/public/...?width=N&quality=70 사용(imgproxy, WebP 자동) → 목록 400px 약 20KB, 핀 120, 프로필 300, 확대 1080, 후기 160. 커밋 a2b5a94, app.massaviet.com 배포 md5 일치, 크롬에서 목록 사진 표시 확인. 스토어 앱은 1/1 빌드 후. 추가 후보: Cloudflare CDN(베트남 근거리 캐시), 캐시 시간 1h→길게.
+
+- [x] 12/27 신규 승인 마사지사 23명(q01~q23) 첫 사진을 Gemini로 massa 유니폼 변환 후 uniform_put.py로 교체 완료. new_list.ps1 재확인 결과 미변환 승인자 0명. 8765·8769 서버 종료, Gemini·recv 탭 닫음.
+
+## 2026-12-28 자동 완료 오처리 정정 (사용자 승인: "그렇게 고치고")
+배경: MS-261227-9875(hana spa) — 마사지사가 채팅으로 "안 할게요, 취소해 주세요" 했지만 취소 버튼을 안 눌러 '이동 중'으로 남았고, 끝+2시간에 자동 완료됨. 실제 시술·결제 없음.
+- [x] AC-1. MS-261227-9875 → 마사지사 취소로 정정 (알림·제재 트리거 없이) → verify: status=cancelled, cancelled_by=provider, auto_completed=false, 새 알림 0
+- [x] AC-2. complete_stale_bookings 를 in_progress(도착 누른 예약)만 자동 완료하도록 → verify: 롤백 테스트에서 confirmed·on_the_way 0건, in_progress 1건
+- [x] AC-3. 관리자 예약 목록에 '확인 필요'(수락·이동 중인데 끝+2시간 지남) 표시·필터 → verify: node --check, 화면 확인
+- [x] AC-4. 지난 자동 완료 40건 점검 보고(마사지사 완료 건수 반영 여부) → 정정은 사용자 결정 후
+- [x] AC-5. 마사지사 받은 신청 카드에 '프론트 통과 방법'을 마사지사 언어로 표시 (호텔명·주소 번역·지도 보기는 12/27 71e2e55 로 웹 반영됨, 스토어 앱은 1/1 빌드) → verify: DICT 키 존재, node --check, 배포 md5
+- 결과(12/28): AC-1 정정 완료(새 알림 0). AC-2 롤백 테스트 confirmed f·on_the_way f·in_progress→completed, 운영 적용. AC-3 site/admin + site-src/admin 반영, 서버 파일 isStale 확인(구글 로그인 뒤라 밖에서 못 읽음). AC-5 app 배포, 라이브에 front_desk_note 표시 코드 확인. 커밋 8a0189d·94204b5·8c8799c·(site-src).
+- [ ] AC-6. 지난 자동 완료 39건 처리 — 사용자 결정 대기 (출발도 안 누른 34건, 출발만 누른 5건, 그중 손님 후기 있는 4건)
