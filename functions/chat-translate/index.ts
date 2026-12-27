@@ -1,4 +1,4 @@
-// 예약 채팅 메시지 번역 — 그 대화의 손님·담당 마사지사만 호출. 파파고 우선, 실패하면 구글 번역(admin-translate 와 같은 순서)
+// 예약 채팅 메시지·예약 장소 번역 — 그 대화(예약)의 손님·담당 마사지사만 호출. 파파고 우선, 실패하면 구글 번역(admin-translate 와 같은 순서)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const CORS = {
@@ -53,9 +53,28 @@ Deno.serve(async (req) => {
   const { data: u } = await admin.auth.getUser(token);
   if (!u?.user) return json({ error: "unauthorized" }, 401);
 
-  let body: { message_id?: unknown; target?: unknown } = {};
+  let body: { message_id?: unknown; booking_id?: unknown; target?: unknown } = {};
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   const target = TARGETS[String(body.target)] ?? "vi";
+
+  // 예약 장소(손으로 적은 호텔명·주소)를 마사지사 언어로 (2026-12-27). 그 예약의 손님·담당 마사지사만
+  if (body.booking_id) {
+    const { data: b } = await admin.from("bookings")
+      .select("hotel_name, address, customer_id, provider_id").eq("id", String(body.booking_id)).maybeSingle();
+    if (!b) return json({ error: "not found" }, 404);
+    let mine = b.customer_id === u.user.id;
+    if (!mine) {
+      const { data: pr } = await admin.from("providers").select("profile_id, owner_id").eq("id", b.provider_id).maybeSingle();
+      mine = !!pr && (pr.profile_id === u.user.id || pr.owner_id === u.user.id);
+    }
+    if (!mine) return json({ error: "forbidden" }, 403);
+    // 호텔명만 번역한다. 주소는 구글이 준 베트남어라 번역기에 넣으면 성조가 깨졌다(시험에서 확인)
+    const src = String(b.hotel_name || b.address || "").normalize("NFC").slice(0, 500);
+    if (!src) return json({ translated: "" });
+    const out = (await papago(src, target)) ?? (await google(src, target));
+    if (!out) return json({ error: "translate failed" }, 502);
+    return json({ translated: out });
+  }
   const { data: m } = await admin.from("messages")
     .select("body, customer_id, provider_id").eq("id", String(body.message_id ?? "")).maybeSingle();
   if (!m) return json({ error: "not found" }, 404);

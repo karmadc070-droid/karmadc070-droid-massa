@@ -5682,7 +5682,7 @@ async function loadIncoming() {
       + '<div style="color:var(--muted);font-size:13px;margin-top:6px;line-height:1.7">'
       + cuLine(CU[b.id])
       + '🕒 ' + when(b.scheduled_at) + '<br>'
-      + '📍 ' + rEsc(place) + mapLink + '<br>'
+      + '📍 <span class="bkplace" data-bid="' + b.id + '">' + rEsc(place) + '</span>' + mapLink + '<br>'
       + '💆 ' + rEsc((b.services && b.services.name) || '-') + '<br>'
       + '💰 ' + Number(b.amount_vnd || 0).toLocaleString() + '₫</div>'
       + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' + acts
@@ -5692,8 +5692,34 @@ async function loadIncoming() {
   // 새로고침·재실행 뒤 받은 신청을 열면, 이동 중인 예약의 위치 공유를 다시 켠다. 없으면 끈다
   const otw = list.find(b => b.status === 'on_the_way');
   if (otw) startSharing(otw.id); else stopSharing();
+  list.forEach(localizeBookingPlace);
 }
 window.loadIncoming = loadIncoming;
+
+// 손님이 한국어로 고른 호텔명을 마사지사는 자기 화면 언어로 본다 (2026-12-27).
+// 장소 검색으로 고른 곳은 구글 장소 정보를 그 언어로 다시 받고, 손으로 적은 곳은 번역한다.
+// 둘 다 요금이 붙으므로 폰에 저장해 두고 같은 장소·언어는 다시 묻지 않는다.
+async function localizeBookingPlace(b) {
+  const el = document.querySelector('.bkplace[data-bid="' + b.id + '"]');
+  if (!el || (!b.hotel_name && !b.address)) return;
+  const key = 'massa.plc.' + LANG + '.' + (b.place_id || b.id);
+  let name = null;
+  try { name = localStorage.getItem(key); } catch (e) {}
+  if (!name) {
+    try {
+      if (b.place_id) {
+        const { data } = await sb.functions.invoke('places-search', { body: { placeId: b.place_id, lang: LANG } });
+        if (data && data.name) name = data.name + (data.address ? ' · ' + data.address : '');
+      }
+      if (!name) {
+        const { data } = await sb.functions.invoke('chat-translate', { body: { booking_id: b.id, target: LANG } });
+        if (data && data.translated) name = data.translated;
+      }
+    } catch (e) {}
+    if (name) try { localStorage.setItem(key, name); } catch (e) {}
+  }
+  if (name) el.textContent = (b.room_number ? b.room_number + ' · ' : '') + name;
+}
 
 // 출퇴근 켜고 끄기. is_active 는 DB 규칙(guard_booking_write)에서 본인이 바꿀 수 있는
 // 항목으로 이미 열려 있다 — 새 권한이 필요 없다. 정지 중이면 서버가 켜는 것을 막는다.
