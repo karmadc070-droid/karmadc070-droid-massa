@@ -5350,3 +5350,5 @@ vi:
 - [x] 마사지사 받은 신청 카드 📍 장소 옆 '🗺️ 지도 보기'(좌표 있으면 좌표+place_id, 없으면 호텔명·주소로 구글 지도 검색)
 - 12/27 13:15 KST 웹 반영 재확인: app.massaviet.com·massa-seven.vercel.app 둘 다 로컬 index.html 과 md5 같음, 커밋 모두 push. ★ 스토어 앱(안드로이드도 Capacitor)은 index.html 을 번들에 넣으므로 빌드해야 반영됨 — 앞서 '안드로이드 즉시 반영'이라 한 건 틀림.
 - [ ] Codemagic 무료 빌드 시간 소진(Enable billing 안내) → 사용자 결정: 1/1 초기화까지 기다렸다가 iOS(1.0.28)·Android 빌드. 심사 제출은 사용자 확인 후
+- [x] 마사지사 받은 신청 카드 장소를 마사지사 화면 언어로: place_id 있으면 places-search(placeId, lang) 로 이름·주소 다시 받기, 없으면 chat-translate(booking_id) 로 호텔명만 번역(주소를 넣으면 베트남어 성조가 깨짐 — 시험에서 확인). 결과는 폰 localStorage 에 저장. 시험: 인터콘티넨탈 하노이 랜드마크 → 'InterContinental Hanoi Landmark72 · Lô E6 Đường Phạm Hùng…'. 스토어 앱엔 1/1 빌드 때 반영
+- 12/27 Zalo 앱 생성 다시 시도(사용자가 Cloudflare 체크) → 여전히 'Tài khoản Zalo chưa được xác thực'. developers.zalo.me 는 계정 eKYC(định danh) 필요. 사이트 로그인 이름 Deppark. 사용자 확인 대기
