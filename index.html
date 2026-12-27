@@ -5696,6 +5696,8 @@ async function loadIncoming() {
       + cuLine(CU[b.id])
       + '🕒 ' + when(b.scheduled_at) + '<br>'
       + '📍 <span class="bkplace" data-bid="' + b.id + '">' + rEsc(place) + '</span>' + mapLink + '<br>'
+      // 프론트 통과 방법 — 손님이 고른 문구를 마사지사 화면 언어로 (2026-12-28)
+      + (b.front_desk_note ? '🏨 ' + rEsc(T(b.front_desk_note)) + '<br>' : '')
       + '💆 ' + rEsc((b.services && b.services.name) || '-') + '<br>'
       + '💰 ' + Number(b.amount_vnd || 0).toLocaleString() + '₫</div>'
       + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' + acts
