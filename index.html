@@ -4075,7 +4075,7 @@ async function submitApplication() {
   const missing = apMissingFields();
   if (missing.length) {
     msg.style.color = '#B23A5B';
-    msg.innerHTML = '<b>아직 ' + missing.length + '가지가 비어 있어요.</b> 아래 항목(<span class="req">*</span>)을 채우면 신청할 수 있습니다.<br>'
+    msg.innerHTML = '<b>' + T('아직 {n}가지가 남았습니다.').replace('{n}', missing.length) + '</b> <span>별표(*) 항목을 채우면 신청할 수 있습니다.</span><br>'
       // 이름을 <span> 으로 감싸야 번역기가 낱개로 바꿀 수 있다. 한 줄로 이어 붙이면 사전과 안 맞는다
       + missing.map(m => '· <span>' + m.name + '</span>').join('<br>');
     apMarkMissing(missing);
@@ -4115,14 +4115,14 @@ async function submitApplication() {
       is_active: false, application_status: 'pending', rating: 0, review_count: 0
     };
     const { data: np, error } = await sb.from('providers').insert(row).select().single();
-    if (error) { msg.style.color = '#B23A5B'; msg.textContent = '신청 실패: ' + error.message; return; }
+    if (error) { msg.style.color = '#B23A5B'; const a = document.createElement('span'), b = document.createElement('span'); a.textContent = '신청 실패:'; b.textContent = error.message; msg.replaceChildren(a, ' ', b); return; }
     await sb.from('provider_kyc').insert({ ...kyc0, provider_id: np.id });
   }
   msg.style.color = '#1E6B45';
-  const both = kinds.length > 1 ? '마사지사·홈뷰티 두 종류로 ' : '';
-  msg.textContent = both + (isShop
+  const both = kinds.length > 1 ? '<span>마사지사·홈뷰티 두 종류로 신청했습니다.</span> ' : '';
+  msg.innerHTML = both + '<span>' + (isShop
     ? '마사지샵 신청이 접수되었습니다. 관리자 서류 확인·승인 후 노출되며, 이후 계정 → 직원 관리에서 직원을 추가할 수 있어요.'
-    : '신청이 접수되었습니다. 관리자 서류 확인·승인 후 목록에 노출됩니다.');
+    : '신청이 접수되었습니다. 관리자 서류 확인·승인 후 목록에 노출됩니다.') + '</span>';
   AP_SVC_SEL = new Set(); syncApSvcChip();
 }
 
@@ -4826,6 +4826,13 @@ const DICT = {
   '비밀번호 변경': ['Đổi mật khẩu', 'Change password', '修改密码', 'パスワード変更'],
   'massa 소식 채널': ['Kênh tin tức massa', 'massa channels', 'massa 频道', 'massa チャンネル'],
   '아직 {n}가지가 남았습니다.': ['Còn thiếu {n} mục.', '{n} items still missing.', '还差 {n} 项。', 'あと {n} 項目です。'],
+  '별표(*) 항목을 채우면 신청할 수 있습니다.': ['Điền các mục có dấu (*) là có thể gửi đăng ký.', 'Fill in the items marked (*) to submit.', '填写带(*)的项目即可提交。', '(*)の項目を入力すると申請できます。'],
+  '신청 실패:': ['Đăng ký không thành công:', 'Application failed:', '申请失败：', '申請できませんでした：'],
+  '이미 등록 신청이 있습니다. 심사 결과를 기다려 주세요.': ['Bạn đã gửi đăng ký rồi. Vui lòng chờ kết quả duyệt.', 'You already have an application. Please wait for the review result.', '您已提交过申请，请等待审核结果。', 'すでに申請済みです。審査結果をお待ちください。'],
+  '이미 승인된 파트너 등록이 있습니다. 같은 계정으로는 다시 신청할 수 없어요.': ['Tài khoản này đã được duyệt làm đối tác rồi. Không thể đăng ký lại bằng cùng tài khoản.', 'This account is already an approved partner. You cannot apply again with the same account.', '该账户已是审核通过的合作伙伴，不能用同一账户再次申请。', 'このアカウントはすでにパートナーとして承認済みです。同じアカウントで再申請はできません。'],
+  '마사지사·홈뷰티 두 종류로 신청했습니다.': ['Đã đăng ký cả hai loại: massage và làm đẹp tại nhà.', 'Applied for both massage and home beauty.', '已同时申请按摩和上门美容两类。', 'マッサージとホームビューティーの両方で申請しました。'],
+  '마사지샵 신청이 접수되었습니다. 관리자 서류 확인·승인 후 노출되며, 이후 계정 → 직원 관리에서 직원을 추가할 수 있어요.': ['Đã nhận đăng ký tiệm massage. Sau khi quản trị viên kiểm tra giấy tờ và duyệt, tiệm sẽ hiển thị; sau đó bạn có thể thêm nhân viên ở Tài khoản → Quản lý nhân viên.', 'Your massage shop application was received. It will appear after the admin checks and approves your documents; then you can add staff in Account → Staff.', '按摩店申请已提交。管理员审核资料通过后即会显示，之后可在“我的 → 员工管理”中添加员工。', 'マッサージ店の申請を受け付けました。管理者が書類を確認・承認すると表示され、その後 アカウント → スタッフ管理 でスタッフを追加できます。'],
+  '신청이 접수되었습니다. 관리자 서류 확인·승인 후 목록에 노출됩니다.': ['Đã nhận đăng ký. Sau khi quản trị viên kiểm tra giấy tờ và duyệt, bạn sẽ hiển thị trong danh sách.', 'Your application was received. You will appear in the list after the admin checks and approves your documents.', '申请已提交。管理员审核资料通过后即会显示在列表中。', '申請を受け付けました。管理者が書類を確認・承認すると一覧に表示されます。'],
   '다 채우셨습니다. 신청할 수 있습니다.': ['Đã đủ. Bạn có thể gửi đăng ký.', 'All set. You can submit.', '已填完，可以提交申请。', '入力完了。申請できます。'],
   '계정 삭제': ['Xóa tài khoản', 'Delete account', '删除账户', 'アカウント削除'],
   '알림': ['Thông báo', 'Notifications', '通知', 'お知らせ'],
