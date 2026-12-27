@@ -46,6 +46,10 @@
   .flow .arrow { color: var(--muted); align-self: center; font-size: 12px; }
 
   .phone { width: 390px; max-width: 100%; margin: 0 auto; background: var(--card); border: 10px solid #25333A; border-radius: 36px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.18); box-sizing: border-box; aspect-ratio: 9 / 16; max-height: 94vh; display: flex; flex-direction: column; position: relative; }
+  /* 안드로이드 15 앱은 화면을 상태바·하단 내비 밑까지 그린다 (2026-12-27).
+     위쪽 메뉴가 폰 상태바와, 아래 탭이 폰 내비(검색·제스처 막대)와 겹쳐 누르기 힘들었다.
+     그 높이만큼 안쪽으로 밀어 둔다. 데스크톱·일반 브라우저에서는 0 이라 그대로다. */
+  .phone { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   .statusbar, .appbar, .tabbar.globaltab { flex: 0 0 auto; }
   .screen-scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; position: relative; -webkit-overflow-scrolling: touch; }
   .statusbar { background: #25333A; color: #fff; font-size: 11px; padding: 6px 18px; display: flex; justify-content: space-between; }
@@ -1809,10 +1813,8 @@ function fillList(screenId, providers) {
   }
   shown.forEach((p, i) => notice.insertAdjacentHTML('beforebegin', providerCard(p, i)));
   if (!shown.length) {
-    notice.insertAdjacentHTML('beforebegin',
-      '<div class="notice">' + rEsc(hiddenFar
-        ? T('{km}km 안에 지금 가능한 마사지사가 없습니다.').replace('{km}', String(FAR_BLOCK_KM))
-        : T('이 지역에는 아직 마사지사가 없습니다. 다른 지역을 골라 보세요.')) + '</div>');
+    // '이 지역에는 아직 마사지사가 없습니다' 같은 안내 문구는 쓰지 않는다 (2026-12-27 사용자 요청).
+    // 없으면 그냥 없이 둔다. 다시 그릴 때마다 문구가 한 줄씩 쌓이던 문제도 함께 사라진다.
     // 보여줄 사람이 하나도 없으면 화면이 텅 빈다. 예약은 못 해도
     // 어느 지역에 누가 있는지는 보여 준다 (예약 버튼 자리에 지역명).
     // ★ 지역을 골랐으면 그 지역 사람부터 보여 준다. 전에는 고른 지역과 상관없이
@@ -1820,14 +1822,9 @@ function fillList(screenId, providers) {
     //    같은 목록이 나왔다 — 지역 선택이 아무 일도 안 하는 것처럼 보였다.
     const inCity = MYCITY ? providers.filter(p => p.city_code === MYCITY) : [];
     const rest = providers.filter(p => shown.indexOf(p) < 0 && inCity.indexOf(p) < 0);
-    const block = (title, arr) => {
-      if (!arr.length) return;
-      notice.insertAdjacentHTML('beforebegin',
-        '<div class="hint" style="margin:14px 2px 6px"><span>' + rEsc(title) + '</span></div>');
-      arr.forEach((p, i) => notice.insertAdjacentHTML('beforebegin', providerCard(p, i, true)));
-    };
-    block(regName(MYCITY) + ' · ' + T('지금은 예약할 수 없습니다'), inCity);
-    block(T('다른 지역의 마사지사'), rest);
+    const block = arr => arr.forEach((p, i) => notice.insertAdjacentHTML('beforebegin', providerCard(p, i, true)));
+    block(inCity);
+    block(rest);
   } else if (hiddenFar) {
     notice.insertAdjacentHTML('beforebegin',
       '<div class="hint" style="margin:6px 2px">' + rEsc(T('{km}km 밖은 방문이 어려워 {n}명을 숨겼습니다.')
@@ -2003,10 +2000,12 @@ async function openProfile(pid) {
     // '💬 예약 후 채팅하기' 버튼을 뺐다 (2026-10-15).
     // 예약 전에는 눌러도 "예약을 완료하시면…" 알림만 떴다. 누를 수 있는데 아무 일도 안 나는
     // 버튼은 없느니만 못하다. 채팅은 예약 완료 화면과 내 예약 목록에서 연다.
+    // 사진을 눌러 들어오면 사진 바로 밑에서 예약할 수 있게 코스·예약을 맨 위로 올렸다 (2026-12-27).
+    // 전에는 소개·이용 정보·시설 아래에 있어 한참 내려야 보였다.
+    + '<div class="pf-sec">내 서비스</div>' + svcHtml
     + care
     + '<div class="pf-bio">' + (p.bio || '소개가 아직 없습니다.') + '</div>'
     + contactHtml + facilityHtml + videoHtml
-    + '<div class="pf-sec">내 서비스</div>' + svcHtml
     + '<div class="pf-rev-header"><div class="pf-sec" style="margin:0">리뷰</div><span class="more">모두 보기</span></div>'
     + aiReviewInsight(rv || [])
     + '<div class="pf-rev-summary"><div class="pf-rev-avg"><div class="big">' + avg.toFixed(1) + '</div><div class="tstars">' + ('★'.repeat(Math.round(avg)) || '★') + '</div><div style="font-size:11px;color:var(--muted)">(' + total + ' <span>리뷰</span>)</div></div><div class="pf-bars">' + bars + '</div></div>'
