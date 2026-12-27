@@ -811,9 +811,10 @@
   <div class="screen" id="confirm" data-title="신청 확인">
     <div class="summary" id="cfSummary"></div>
     <div class="label">결제 방식 — 후불 (서비스 완료 후 현장 결제)</div>
-    <div class="card sel" onclick="pick(this)"><span class="t">현장 카드 결제</span><div class="d">테라피스트 휴대 단말로 Visa·Mastercard 결제</div></div>
-    <div class="card" onclick="pick(this)"><span class="t">MoMo · ZaloPay QR</span><div class="d">서비스 완료 후 QR 스캔 결제</div></div>
-    <div class="card" onclick="pick(this)"><span class="t">현금 (VND)</span><div class="d">거스름돈 준비를 위해 미리 선택해 주세요</div></div>
+    <!-- 순서: 현금 → QR → 현장 카드 (2026-12-27 사용자 요청). 현금이 기본 선택 -->
+    <div class="card sel" data-pay="cash" onclick="pick(this)"><span class="t">현금 (VND)</span><div class="d">거스름돈 준비를 위해 미리 선택해 주세요</div></div>
+    <div class="card" data-pay="qr_onsite" onclick="pick(this)"><span class="t">MoMo · ZaloPay QR</span><div class="d">서비스 완료 후 QR 스캔 결제</div></div>
+    <div class="card" data-pay="card_onsite" onclick="pick(this)"><span class="t">현장 카드 결제</span><div class="d">테라피스트 휴대 단말로 Visa·Mastercard 결제</div></div>
     <div class="notice">💳 결제는 서비스가 끝난 뒤 진행됩니다. 단, 예약 시간 1시간 전 이후 취소·노쇼 시 다음 예약이 제한될 수 있습니다.</div>
     <button class="cta" onclick="go('done')">예약 확정하기</button>
   </div>
@@ -1572,7 +1573,7 @@ function provCoord(p) {
   }
   return null;
 }
-const SEL = { provider: null, serviceType: 'aroma', serviceId: null, duration: 90, hotel: '', room: '', frontNote: '', payment: 'card_onsite', instant: false };
+const SEL = { provider: null, serviceType: 'aroma', serviceId: null, duration: 90, hotel: '', room: '', frontNote: '', payment: 'cash', instant: false };
 
 // 마사지사가 자기 코스 가격을 따로 정했으면 그 값을, 없으면 기본가를 쓴다.
 // 화면 표시용이다. 실제로 청구되는 금액은 서버가 예약을 받을 때 다시 계산한다(freeze_booking_amount).
@@ -2079,9 +2080,9 @@ document.querySelectorAll('#menu .chip').forEach(c => c.addEventListener('click'
   SEL.duration = parseInt(c.textContent);
   if (window.updateMenuPrices) window.updateMenuPrices();
 }));
+// 글자로 가르면 베트남어 등으로 바뀐 뒤 '현금' 이 안 보여 카드로 저장된다. data-pay 로 가른다.
 document.querySelectorAll('#confirm .card').forEach(c => c.addEventListener('click', () => {
-  const t = c.querySelector('.t').textContent;
-  SEL.payment = t.includes('QR') ? 'qr_onsite' : t.includes('현금') ? 'cash' : 'card_onsite';
+  SEL.payment = c.dataset.pay;
 }));
 
 // 이름이 무엇으로 '시작'하는지에 기대면 항목을 하나 내리는 순간 예약이 막힌다.
