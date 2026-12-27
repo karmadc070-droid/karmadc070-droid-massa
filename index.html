@@ -4493,6 +4493,12 @@ const DICT = {
   '테라피스트가 프론트에 문의 후 연락': ['Chuyên viên sẽ hỏi lễ tân rồi liên hệ', 'Therapist will ask the front desk and contact you', '理疗师询问前台后联系', 'セラピストがフロントに確認後連絡'],
   '현금 (VND)': ['Tiền mặt (VND)', 'Cash (VND)', '现金 (VND)', '現金 (VND)'],
   '읽음': ['Đã xem', 'Read', '已读', '既読'],
+  '자동 출퇴근': ['Tự động bật/tắt ca', 'Auto on/off duty', '自动上下班', '自動出退勤'],
+  '출근': ['Bắt đầu', 'Start', '上班', '出勤'],
+  '퇴근': ['Kết thúc', 'End', '下班', '退勤'],
+  '매일 정한 시각에 자동으로 켜고 끄기': ['Tự động bật và tắt mỗi ngày vào giờ đã chọn', 'Turn on and off automatically at set times every day', '每天在设定时间自动开启和关闭', '毎日決めた時刻に自動でオン・オフ'],
+  '하노이 시각 기준입니다. 정한 시각에서 5분 안에 바뀝니다. 그 사이 손으로 바꾼 건 다음 정한 시각까지 그대로입니다.': ['Theo giờ Hà Nội. Trạng thái đổi trong vòng 5 phút sau giờ đã chọn. Nếu bạn tự đổi giữa chừng, trạng thái đó giữ nguyên đến giờ đã chọn tiếp theo.', 'Hanoi time. It switches within 5 minutes of the set time. If you change it by hand in between, that stays until the next set time.', '以河内时间为准。在设定时间后5分钟内切换。期间手动更改的状态会保持到下一个设定时间。', 'ハノイ時間基準です。設定時刻から5分以内に切り替わります。途中で手動で変えた場合は次の設定時刻までそのままです。'],
+  '출근과 퇴근 시각이 같습니다.': ['Giờ bắt đầu và kết thúc giống nhau.', 'Start and end times are the same.', '上班和下班时间相同。', '出勤と退勤の時刻が同じです。'],
   '현장 카드 결제': ['Quẹt thẻ tại chỗ', 'Card on site', '现场刷卡', '現地カード決済'],
   '서비스 완료 후 QR 스캔 결제': ['Quét QR thanh toán sau khi xong', 'Scan QR to pay after service', '服务结束后扫码支付', 'サービス終了後QR決済'],
   '테라피스트 휴대 단말로 Visa·Mastercard 결제': ['Thanh toán Visa · Mastercard qua máy POS của chuyên viên', 'Pay by Visa/Mastercard on the therapist\'s terminal', '通过理疗师的POS机刷Visa·Mastercard', 'セラピストの端末でVisa・Mastercard決済'],
@@ -5474,7 +5480,7 @@ async function myProviderIds() {
   //   그러면 마사지사 기능이 통째로 사라진다 — 2026-10-20 에 fee_rate 를 추측으로
   //   넣었다가 실제로 그렇게 됐다. 수수료율은 예약에 얼어붙은 값을 쓰므로 여기선 필요 없다.
   const { data, error } = await sb.from('providers')
-    .select('id, display_name, is_active, business_hours, deposit_code')
+    .select('id, display_name, is_active, business_hours, deposit_code, auto_duty, auto_on, auto_off')
     .or('profile_id.eq.' + uid + ',owner_id.eq.' + uid)
     .eq('application_status', 'approved');
   if (error) { console.warn('마사지사 정보를 못 읽었다', error.message); return []; }
@@ -5569,6 +5575,12 @@ async function loadIncoming() {
     + '<b id="hrTxt_' + p.id + '" style="color:var(--ink,#1a1a1a)">'
     + rEsc(p.business_hours || T('언제든 가능')) + '</b></span>'
     + '<button class="chip" onclick="editMyHours(\'' + p.id + '\')">' + rEsc(T('바꾸기')) + '</button></div>'
+    // 자동 출퇴근 — 알람처럼 매일 정한 시각에 켜고 끈다 (2026-12-27). 서버가 5분마다 확인한다
+    + '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;'
+    + 'padding-top:10px;border-top:1px solid var(--line,#E7E2DA)">'
+    + '<span style="font-size:13px;color:var(--muted)">⏰ ' + rEsc(T('자동 출퇴근')) + ' '
+    + '<b id="adTxt_' + p.id + '" style="color:var(--ink,#1a1a1a)">' + autoDutyText(p) + '</b></span>'
+    + '<button class="chip" onclick="editAutoDuty(\'' + p.id + '\')">' + rEsc(T('바꾸기')) + '</button></div>'
     + '</div>').join('');
   const { data, error } = await sb.from('bookings')
     .select('*, services(name, duration_min)')
@@ -5818,6 +5830,57 @@ window.editMyHours = async function (pid) {
     MY_PROV = null;
     const txt = document.getElementById('hrTxt_' + pid);
     if (txt) txt.textContent = val || T('언제든 가능');
+    ov.style.display = 'none';
+  };
+};
+
+// ── 자동 출퇴근 (2026-12-27) ─────────────────────────
+// 알람처럼 출근·퇴근 시각을 정해 두면 매일 그 시각에 출퇴근 스위치가 저절로 켜지고 꺼진다(하노이 시각).
+// 실제로 바꾸는 건 서버(apply_auto_duty, 5분마다)다. 그 사이 손으로 바꾼 건 다음 정한 시각까지 그대로 둔다.
+function autoDutyText(p) {
+  if (!p.auto_duty || !p.auto_on || !p.auto_off) return rEsc(T('꺼짐'));
+  return rEsc(String(p.auto_on).slice(0, 5) + ' ' + T('출근') + ' · ' + String(p.auto_off).slice(0, 5) + ' ' + T('퇴근'));
+}
+window.editAutoDuty = async function (pid) {
+  const mine = await myProviderIds();
+  const p = mine.find(x => x.id === pid) || {};
+  const bh = /^(\d{2}:\d{2})\s*~\s*(\d{2}:\d{2})$/.exec(p.business_hours || '');
+  const on = p.auto_on ? String(p.auto_on).slice(0, 5) : (bh ? bh[1] : '10:00');
+  const off = p.auto_off ? String(p.auto_off).slice(0, 5) : (bh && bh[2] !== '24:00' ? bh[2] : '22:00');
+  const opts = sel => HOUR_OPTS.filter(t => t !== '24:00').map(t => '<option' + (t === sel ? ' selected' : '') + '>' + t + '</option>').join('');
+
+  let ov = document.getElementById('adOv');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'adOv';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:230;background:rgba(20,25,28,.5);'
+      + 'display:flex;align-items:flex-end;justify-content:center';
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML = '<div class="svc-sheet"><div class="svc-grip"></div>'
+    + '<div class="svc-title">' + rEsc(T('자동 출퇴근')) + '</div>'
+    + '<label style="display:flex;align-items:center;gap:10px;padding:12px 2px;font-size:15px">'
+    + '<input type="checkbox" id="adOn"' + (p.auto_duty ? ' checked' : '') + '> '
+    + rEsc(T('매일 정한 시각에 자동으로 켜고 끄기')) + '</label>'
+    + '<div id="adPick" style="display:' + (p.auto_duty ? 'flex' : 'none') + ';align-items:center;gap:10px;padding:8px 2px">'
+    + '<span>' + rEsc(T('출근')) + '</span><select class="tx" id="adFrom" style="flex:1">' + opts(on) + '</select>'
+    + '<span>' + rEsc(T('퇴근')) + '</span><select class="tx" id="adTo" style="flex:1">' + opts(off) + '</select></div>'
+    + '<div class="hint" style="margin:6px 2px 14px">'
+    + rEsc(T('하노이 시각 기준입니다. 정한 시각에서 5분 안에 바뀝니다. 그 사이 손으로 바꾼 건 다음 정한 시각까지 그대로입니다.')) + '</div>'
+    + '<button class="chip sel" id="adSave" style="width:100%;padding:13px">' + rEsc(T('저장')) + '</button></div>';
+  ov.style.display = 'flex';
+  ov.onclick = e => { if (e.target === ov) ov.style.display = 'none'; };
+
+  const chk = ov.querySelector('#adOn'), pick = ov.querySelector('#adPick');
+  chk.onchange = () => { pick.style.display = chk.checked ? 'flex' : 'none'; };
+  ov.querySelector('#adSave').onclick = async () => {
+    const f = ov.querySelector('#adFrom').value, t = ov.querySelector('#adTo').value;
+    if (chk.checked && f === t) { alert(T('출근과 퇴근 시각이 같습니다.')); return; }
+    const row = chk.checked ? { auto_duty: true, auto_on: f, auto_off: t } : { auto_duty: false };
+    const { error } = await sb.from('providers').update(row).eq('id', pid);
+    if (error) { alert(T('바꾸지 못했습니다.') + ' ' + error.message); return; }
+    MY_PROV = null;
+    const txt = document.getElementById('adTxt_' + pid);
+    if (txt) txt.innerHTML = autoDutyText(Object.assign({}, p, row));
     ov.style.display = 'none';
   };
 };
