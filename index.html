@@ -1594,14 +1594,20 @@ function priceOf(svc, prov) {
 const AVATARS = ['11.jpg','22.jpg','33.jpg','44.jpg','55.jpg','66.jpg','77.jpg','88.jpg','99.jpg'];
 // loading=lazy: 목록에 23장이 깔리는데 전부 즉시 받으면 화면 밖 사진까지 기다리게 된다.
 // decoding=async: 큰 사진을 푸는 동안 화면이 멎지 않게 한다.
-function avatarImg(src) { return '<img src="' + src + '" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:12px">'; }
+// 저장소 원본 사진(PNG 1~2MB)을 그대로 받으면 베트남에서 한참 걸린다.
+// 같은 서버의 이미지 변환 주소로 바꿔 필요한 크기의 WebP(수십 KB)로 받는다. 저장소 사진이 아니면 그대로 둔다
+function thumb(u, w) {
+  if (!u || u.indexOf('/storage/v1/object/public/') < 0) return u;
+  return u.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + (u.indexOf('?') < 0 ? '?' : '&') + 'width=' + w + '&quality=70';
+}
+function avatarImg(src) { return '<img src="' + thumb(src, 400) + '" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;border-radius:12px">'; }
 
 // ── 사진 확대 보기 ──────────────────────────────────────────
 // 프로필 사진은 120px 라 얼굴과 유니폼이 잘 안 보인다. 눌러서 크게 볼 수 있게 한다.
 let LB_LIST = [], LB_I = 0;
 
 function openLightbox(urls, start) {
-  LB_LIST = (urls || []).filter(Boolean);
+  LB_LIST = (urls || []).filter(Boolean).map(u => thumb(u, 1080));
   if (!LB_LIST.length) return;
   LB_I = Math.min(Math.max(start || 0, 0), LB_LIST.length - 1);
   let ov = document.getElementById('lbOv');
@@ -1965,7 +1971,7 @@ async function openProfile(pid) {
   // 확대 보기가 쓸 목록. 화면을 다시 그려도 유지된다.
   window.PF_PHOTOS = photos;
   const photoHtml = photos.length
-    ? '<div class="photoslot primary" style="width:120px;height:120px;display:inline-block;border-radius:24px;cursor:zoom-in" onclick="openLightbox(PF_PHOTOS,0)"><img style="display:block" src="' + photos[0] + '">'
+    ? '<div class="photoslot primary" style="width:120px;height:120px;display:inline-block;border-radius:24px;cursor:zoom-in" onclick="openLightbox(PF_PHOTOS,0)"><img style="display:block" src="' + thumb(photos[0], 300) + '">'
       + (photos.length > 1 ? '<span class="num" style="left:auto;right:6px;bottom:6px;top:auto">📷 ' + photos.length + '</span>' : '')
       + '</div>'
     : '<div class="pf-photo ph">' + p.display_name.slice(0, 2) + '</div>';
@@ -2000,7 +2006,7 @@ async function openProfile(pid) {
   const fmt = d => { const x = new Date(d); return p2(x.getHours()) + ':' + p2(x.getMinutes()) + ' ' + p2(x.getDate()) + '/' + p2(x.getMonth() + 1) + '/' + x.getFullYear(); };
   const mask = id => '•••••' + (((id || '').replace(/[^0-9]/g, '').slice(-2)) || '00');
   const revItems = total ? reviews.slice(0, 10).map(r => {
-    const ph = (r.photo_urls || []).slice(0, 3).map(u => '<img src="' + u + '" style="width:56px;height:56px;border-radius:8px;object-fit:cover;margin-right:6px">').join('');
+    const ph = (r.photo_urls || []).slice(0, 3).map(u => '<img src="' + thumb(u, 160) + '" style="width:56px;height:56px;border-radius:8px;object-fit:cover;margin-right:6px">').join('');
     return '<div class="pf-review"><div class="pf-review-top"><div class="pf-rev-ava">👤</div><div><div class="pf-rev-name">' + mask(r.customer_id) + (r.revisit ? ' <span class="badge" style="background:#3E7C4F">재방문</span>' : '') + '</div><div class="tstars">' + '★'.repeat(r.rating) + '</div></div><div class="pf-rev-date">' + fmt(r.created_at) + '</div></div><div class="pf-rev-comment">' + (r.comment || '') + '</div>' + (ph ? '<div style="margin:6px 0">' + ph + '</div>' : '') + '<div class="pf-trans">🔤 원본 표시 중 · <b>번역</b></div></div>';
   }).join('') : '<div class="notice">아직 리뷰가 없습니다.</div>';
 
@@ -6173,7 +6179,7 @@ window.openTrack = async function (bookingId) {
   }).addTo(t.map);
   if (home) L.marker(home, { title: T('예약 장소') }).addTo(t.map);
   const pv = Object.assign({ id: b.provider_id }, b.providers || {});
-  const icon = L.divIcon({ className: '', html: '<div class="prov-pin" style="background-image:url(&quot;' + rEsc(encodeURI(avatarFor(pv))) + '&quot;)"></div>', iconSize: [44, 44], iconAnchor: [22, 22] });
+  const icon = L.divIcon({ className: '', html: '<div class="prov-pin" style="background-image:url(&quot;' + rEsc(encodeURI(thumb(avatarFor(pv), 120))) + '&quot;)"></div>', iconSize: [44, 44], iconAnchor: [22, 22] });
   let pin = null;
   const p2 = n => String(n).padStart(2, '0');
   const show = row => {
@@ -6265,7 +6271,7 @@ window.openProvMap = async function () {
   keys.forEach(k => {
     const list = cells[k], p = list[0];
     const lbl = rEsc(p.display_name) + (fromPrice(p) ? ' · ' + fromPrice(p) : '');
-    const html = '<div class="mp-pin"><div class="prov-pin" style="background-image:url(&quot;' + rEsc(encodeURI(avatarFor(p))) + '&quot;)"></div>'
+    const html = '<div class="mp-pin"><div class="prov-pin" style="background-image:url(&quot;' + rEsc(encodeURI(thumb(avatarFor(p), 120))) + '&quot;)"></div>'
       + '<div class="mp-lbl">' + lbl + '</div>' + (list.length > 1 ? '<div class="mp-cnt">' + list.length + '</div>' : '') + '</div>';
     const m = L.marker(k.split(',').map(Number), { icon: L.divIcon({ className: '', html, iconSize: [48, 70], iconAnchor: [24, 24] }), title: p.display_name }).addTo(PMAP);
     if (list.length === 1) { m.on('click', () => goProf(p.id)); return; }
@@ -6274,7 +6280,7 @@ window.openProvMap = async function () {
     list.forEach(q => {
       const it = document.createElement('div');
       it.style.cssText = 'display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer';
-      it.innerHTML = '<div class="prov-pin" style="width:34px;height:34px;border-width:2px;background-image:url(&quot;' + rEsc(encodeURI(avatarFor(q))) + '&quot;)"></div>'
+      it.innerHTML = '<div class="prov-pin" style="width:34px;height:34px;border-width:2px;background-image:url(&quot;' + rEsc(encodeURI(thumb(avatarFor(q), 120))) + '&quot;)"></div>'
         + '<div><b>' + rEsc(q.display_name) + '</b><div style="font-size:12px;color:#666">' + fromPrice(q) + '</div></div>';
       it.onclick = () => goProf(q.id);
       box.appendChild(it);
