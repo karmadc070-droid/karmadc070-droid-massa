@@ -1805,11 +1805,8 @@ function fillList(screenId, providers) {
   // 위치를 켠 손님에게는 30km 넘는 사람을 아예 안 보여준다 (2026-10-15).
   // 그 거리면 마사지사가 안 간다. 보여 주면 손님이 기다리다 펑크를 맞는다.
   // ★ 거리를 모르는 사람은 거르지 않는다. '모른다'는 '멀다'가 아니다.
-  let hiddenFar = 0;
   if (MYPOS) {
-    const near = shown.filter(p => { const d = distOf(p); return d == null || d <= FAR_BLOCK_KM; });
-    hiddenFar = shown.length - near.length;
-    shown = near;
+    shown = shown.filter(p => { const d = distOf(p); return d == null || d <= FAR_BLOCK_KM; });
   }
   shown.forEach((p, i) => notice.insertAdjacentHTML('beforebegin', providerCard(p, i)));
   if (!shown.length) {
@@ -1825,11 +1822,8 @@ function fillList(screenId, providers) {
     const block = arr => arr.forEach((p, i) => notice.insertAdjacentHTML('beforebegin', providerCard(p, i, true)));
     block(inCity);
     block(rest);
-  } else if (hiddenFar) {
-    notice.insertAdjacentHTML('beforebegin',
-      '<div class="hint" style="margin:6px 2px">' + rEsc(T('{km}km 밖은 방문이 어려워 {n}명을 숨겼습니다.')
-        .replace('{km}', String(FAR_BLOCK_KM)).replace('{n}', String(hiddenFar))) + '</div>');
   }
+  // '{km}km 밖은 방문이 어려워 {n}명을 숨겼습니다' 문구도 쓰지 않는다 (2026-12-27 사용자 요청).
   if (window.applyLang && LANG !== 'ko') applyLang(LANG);
   screen.querySelectorAll('.bookbtn').forEach(b => b.onclick = () => {
     SEL.provider = CACHE.providers.find(x => x.id === b.dataset.pid) || null;
