@@ -2369,3 +2369,4 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - 규칙: 같은 묶음(group_id·시각 같음)은 1건. 안 받고 지난 신청, 약속에서 3시간 지난 수락 예약은 끝난 것으로 본다(마사지사가 완료를 안 누르는 일이 많아 손님이 영영 막히지 않게).
 - 탈퇴 이력은 전화·이메일 원문을 저장하지 않는다. 새 제한은 재가입만으로 걸지 않고, 남아 있던 제한 기간만 이어받는다.
 - profiles 삭제 트리거라 앱 탈퇴·관리자 삭제 둘 다 적용.
+- '손님 답 없음' 취소는 cancelled_by='no_reply'. 전에는 답이 없어 취소해도 cancelled_by='provider' 라 마사지사 벌점(reject_count)에 들어갔다. keep_penalty_on_delete·apply_customer_penalty 의 최신 정의는 sql/cancel_no_reply.sql 이다(customer_booking_limit.sql 을 다시 돌리면 되돌아간다).

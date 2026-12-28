@@ -4966,6 +4966,12 @@ const DICT = {
      'Please give a reason. The customer will not see it.',
      '请填写拒绝理由。客人看不到。', '断る理由を書いてください。お客様には見えません。'],
   '사유를 적어 주세요.': ['Vui lòng ghi lý do.', 'Please give a reason.', '请填写理由。', '理由を書いてください。'],
+  '손님 답 없음': ['Khách không trả lời', 'No reply from customer', '客人未回复', 'お客様の返信なし'],
+  '손님이 답이 없어서 예약을 취소할까요? 이 취소는 내 취소 기록에 들어가지 않습니다.': ['Khách không trả lời, bạn muốn hủy lịch này? Lần hủy này không tính vào lịch sử hủy của bạn.', 'Cancel this booking because the customer is not replying? This will not count toward your cancellations.', '客人未回复，要取消此预约吗？此次取消不会计入您的取消记录。', 'お客様から返信がないため、この予約をキャンセルしますか？このキャンセルはあなたのキャンセル記録に含まれません。'],
+  '먼저 채팅으로 손님에게 메시지를 보내 주세요. 10분 동안 답이 없으면 누를 수 있어요.': ['Hãy nhắn tin cho khách qua chat trước. Nếu sau 10 phút khách không trả lời, bạn có thể bấm nút này.', 'Please message the customer in chat first. If there is no reply for 10 minutes, you can use this button.', '请先通过聊天给客人发消息。10分钟内未回复时即可使用此按钮。', 'まずチャットでお客様にメッセージを送ってください。10分間返信がなければ押せます。'],
+  '메시지를 보낸 지 아직 10분이 안 됐어요. 조금만 더 기다려 주세요.': ['Chưa đủ 10 phút kể từ khi bạn nhắn tin. Vui lòng chờ thêm một chút.', 'It has not been 10 minutes since your message. Please wait a little longer.', '发送消息还不到10分钟，请再稍等片刻。', 'メッセージを送ってからまだ10分経っていません。もう少しお待ちください。'],
+  '손님이 답장했어요. 채팅을 확인해 주세요. 그래도 갈 수 없으면 갈 수 없어요 버튼을 눌러 주세요.': ['Khách đã trả lời. Vui lòng xem lại tin nhắn. Nếu vẫn không đến được, hãy bấm “Tôi không đến được”.', 'The customer has replied. Please check the chat. If you still cannot go, tap “I can\'t come”.', '客人已回复，请查看聊天。如仍无法前往，请点击“我去不了”。', 'お客様から返信がありました。チャットを確認してください。それでも行けない場合は「行けません」を押してください。'],
+  '연락에 답이 없어 예약이 취소되었습니다': ['Lịch đặt đã bị hủy vì bạn không trả lời tin nhắn', 'Your booking was cancelled because you did not reply', '因您未回复消息，预约已被取消', 'ご返信がなかったため、予約がキャンセルされました'],
   '갈 수 없어요': ['Tôi không đến được', "I can't come", '我去不了', '行けません'],
   '갈 수 없는 이유를 적어 주세요. 손님에게 그대로 전달됩니다.':
     ['Vui lòng ghi lý do không đến được. Khách sẽ nhận được nội dung này.',
@@ -5707,9 +5713,11 @@ async function loadIncoming() {
       : b.status === 'confirmed'
         ? '<button class="chip sel" onclick="departIncoming(\'' + b.id + '\')">🚗 ' + rEsc(T('출발')) + '</button>'
           + '<button class="chip" onclick="cancelIncoming(\'' + b.id + '\',\'confirmed\')">' + rEsc(T('갈 수 없어요')) + '</button>'
+          + '<button class="chip" onclick="noReplyIncoming(\'' + b.id + '\')">📵 ' + rEsc(T('손님 답 없음')) + '</button>'
       : b.status === 'on_the_way'
         ? '<button class="chip sel" onclick="arriveIncoming(\'' + b.id + '\')">📍 ' + rEsc(T('도착')) + '</button>'
           + '<button class="chip" onclick="cancelIncoming(\'' + b.id + '\',\'on_the_way\')">' + rEsc(T('갈 수 없어요')) + '</button>'
+          + '<button class="chip" onclick="noReplyIncoming(\'' + b.id + '\')">📵 ' + rEsc(T('손님 답 없음')) + '</button>'
           + '<span data-share="' + b.id + '" style="align-self:center;font-size:12.5px;font-weight:700"></span>'
       : b.status === 'in_progress'
         ? '<button class="chip sel" onclick="completeIncoming(\'' + b.id + '\')">✅ ' + rEsc(T('완료')) + '</button>'
@@ -5748,8 +5756,8 @@ let TOUR_I = -1, TOUR_STARS = 0, TOUR_ST = 'requested';
 const tourCardHtml = () => {
   const b = (t, ico, k, sel) => '<button class="chip' + (sel ? ' sel' : '') + '" data-t="' + t + '">' + ico + rEsc(T(k)) + '</button>';
   const acts = TOUR_ST === 'requested' ? b('accept', '', '수락', 1) + b('reject', '', '거절')
-    : TOUR_ST === 'confirmed' ? b('depart', '🚗 ', '출발', 1) + b('cancel', '', '갈 수 없어요')
-    : TOUR_ST === 'on_the_way' ? b('arrive', '📍 ', '도착', 1) + b('cancel', '', '갈 수 없어요')
+    : TOUR_ST === 'confirmed' ? b('depart', '🚗 ', '출발', 1) + b('cancel', '', '갈 수 없어요') + b('noreply', '📵 ', '손님 답 없음')
+    : TOUR_ST === 'on_the_way' ? b('arrive', '📍 ', '도착', 1) + b('cancel', '', '갈 수 없어요') + b('noreply', '📵 ', '손님 답 없음')
     : TOUR_ST === 'in_progress' ? b('done', '✅ ', '완료', 1) : '';
   return '<div style="display:flex;justify-content:space-between;align-items:center">'
     + '<b>🎮 ' + rEsc(T('연습용 신청')) + '</b><span style="font-size:12.5px;color:#2E8B8B;font-weight:700">'
@@ -6281,6 +6289,18 @@ window.cancelIncoming = async function (id, prev) {
   const { data, error } = await sb.from('bookings').update({ status: 'cancelled', cancel_reason: reason.trim() })
     .eq('id', id).eq('status', prev).select('id');
   if (error || !data || !data.length) { alert(T('바꾸지 못했습니다.') + (error ? ' ' + error.message : '')); loadIncoming(); return; }
+  if (SHARE && SHARE.id === id) stopSharing();
+  loadIncoming(); paintIncomingRow(); paintBkTabs();
+};
+// 채팅을 보냈는데 손님이 답이 없을 때. 조건(수락 뒤 메시지, 10분, 답장 없음)은 서버 cancel_no_reply 가 본다 (2026-12-29)
+const NO_REPLY_MSG = {
+  need_message: '먼저 채팅으로 손님에게 메시지를 보내 주세요. 10분 동안 답이 없으면 누를 수 있어요.',
+  wait_more: '메시지를 보낸 지 아직 10분이 안 됐어요. 조금만 더 기다려 주세요.',
+  replied: '손님이 답장했어요. 채팅을 확인해 주세요. 그래도 갈 수 없으면 갈 수 없어요 버튼을 눌러 주세요.' };
+window.noReplyIncoming = async function (id) {
+  if (!confirm(T('손님이 답이 없어서 예약을 취소할까요? 이 취소는 내 취소 기록에 들어가지 않습니다.'))) return;
+  const { error } = await sb.rpc('cancel_no_reply', { p_id: id });
+  if (error) { alert(NO_REPLY_MSG[error.hint] ? T(NO_REPLY_MSG[error.hint]) : T('바꾸지 못했습니다.') + ' ' + error.message); loadIncoming(); return; }
   if (SHARE && SHARE.id === id) stopSharing();
   loadIncoming(); paintIncomingRow(); paintBkTabs();
 };
