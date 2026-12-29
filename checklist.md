@@ -5380,3 +5380,5 @@ vi:
 - [x] BL-2. 탈퇴 후 재가입해도 최근 30일 임박 취소·노쇼 이력 유지(penalty_carry, 해시만 30일) → verify: 같은 애플 계정·같은 전화 재가입 시험
 - [x] BL-3. 앱 안내창 5개 언어, 처리방침·계정 삭제 안내·가입 동의문에 30일 보관 문구 추가 → verify: node --check, 배포 md5
 - [x] BL-4. 마사지사 '📵 손님 답 없음' 버튼(sql/cancel_no_reply.sql): 수락 뒤 채팅을 보내고 10분 답 없을 때만, 손님 이력 1회·마사지사 벌점 제외 → verify: 되돌림 시험 9개, node --check, 배포 md5
+- [x] BL-5. 자동 완료 38건을 실적·무료 20건·매출·등급·초대 보상에서 제외(sql/exclude_auto_completed.sql, 기록과 후기는 유지) → verify: 되돌림 시험, founding_used 합 8
+- [x] BL-6. Hằng·Smile 답 없음 취소 벌점 정정(sql/fix_no_reply_penalty_1229.sql) → verify: reject_count 0

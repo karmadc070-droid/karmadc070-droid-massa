@@ -2370,3 +2370,4 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - 탈퇴 이력은 전화·이메일 원문을 저장하지 않는다. 새 제한은 재가입만으로 걸지 않고, 남아 있던 제한 기간만 이어받는다.
 - profiles 삭제 트리거라 앱 탈퇴·관리자 삭제 둘 다 적용.
 - '손님 답 없음' 취소는 cancelled_by='no_reply'. 전에는 답이 없어 취소해도 cancelled_by='provider' 라 마사지사 벌점(reject_count)에 들어갔다. keep_penalty_on_delete·apply_customer_penalty 의 최신 정의는 sql/cancel_no_reply.sql 이다(customer_booking_limit.sql 을 다시 돌리면 되돌아간다).
+- 사용자 결정(12/29): 자동 완료는 실제로 하고 돈 받은 게 아니므로 실적에서 뺀다. 상태는 바꾸지 않고 세는 함수에서만 뺀다 — 손님 후기(별 5개, 글 없음)가 달린 4건(MS-261108-5899·261205-8553·261205-0345·261205-9826)이 있어 되돌릴 수 있게 남겼다. 바꾸기 전 함수는 VPS /root/backups/massa_fn_before_autoexclude_*.sql.

@@ -5944,7 +5944,7 @@ async function loadMyPay() {
   if (!mine.length) { wrap.innerHTML = '<div class="notice">' + rEsc(T('마사지사로 승인된 계정이 아닙니다.')) + '</div>'; return; }
   const ids = mine.map(p => p.id);
   const { data, error } = await sb.from('bookings')
-    .select('amount_vnd, fee_rate, is_paid, status, completed_at, created_at, payment_method, services(name)')
+    .select('amount_vnd, fee_rate, is_paid, status, auto_completed, completed_at, created_at, payment_method, services(name)')
     .in('provider_id', ids).order('created_at', { ascending: false }).limit(500);
   if (error) { wrap.innerHTML = '<div class="notice">' + rEsc(error.message) + '</div>'; return; }
 
@@ -5957,7 +5957,7 @@ async function loadMyPay() {
   const within = d => paid.filter(b => (now - new Date(b.completed_at || b.created_at).getTime()) < d * 864e5);
 
   const total = sum(paid, amt), fee = sum(paid, feeOf);
-  const done = rows.filter(b => b.status === 'completed').length;
+  const done = rows.filter(b => b.status === 'completed' && !b.auto_completed).length;   // 자동 완료는 실적에서 뺀다 (2026-12-29)
 
   // 아직 완료 건이 없으면 숫자판을 늘어놓지 않는다. 0 으로 가득한 화면은 고장처럼 보인다.
   if (!paid.length) {
