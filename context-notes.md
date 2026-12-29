@@ -2371,3 +2371,4 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - profiles 삭제 트리거라 앱 탈퇴·관리자 삭제 둘 다 적용.
 - '손님 답 없음' 취소는 cancelled_by='no_reply'. 전에는 답이 없어 취소해도 cancelled_by='provider' 라 마사지사 벌점(reject_count)에 들어갔다. keep_penalty_on_delete·apply_customer_penalty 의 최신 정의는 sql/cancel_no_reply.sql 이다(customer_booking_limit.sql 을 다시 돌리면 되돌아간다).
 - 사용자 결정(12/29): 자동 완료는 실제로 하고 돈 받은 게 아니므로 실적에서 뺀다. 상태는 바꾸지 않고 세는 함수에서만 뺀다 — 손님 후기(별 5개, 글 없음)가 달린 4건(MS-261108-5899·261205-8553·261205-0345·261205-9826)이 있어 되돌릴 수 있게 남겼다. 바꾸기 전 함수는 VPS /root/backups/massa_fn_before_autoexclude_*.sql.
+- 12/29 유니폼 s묶음: Gemini 탭이 뒤에 있으면 업로드·생성이 멈춘 것처럼 보인다 — 탭을 앞에 두고, 파일은 페이지에 임시 input 을 붙여 받은 뒤 프롬프트 칸에 paste 이벤트로 넘기면 바로 붙는다. s03 원본은 HEIC(이름만 webp)라 dl_new.py·cmp.py 에 pillow_heif 추가. 이번 묶음은 finish.py(Gemini 표시 지우기)를 쓰지 않고 ✦ 표시를 남겼다.
