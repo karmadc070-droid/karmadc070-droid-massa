@@ -5384,4 +5384,4 @@ vi:
 - [x] BL-6. Hằng·Smile 답 없음 취소 벌점 정정(sql/fix_no_reply_penalty_1229.sql) → verify: reject_count 0
 - [x] BL-7. Quyên Quyên(4건)·Ánh Hồng(1건) 취소 벌점 면제(sql/fix_waive_penalty_1229.sql, cancelled_by='provider_waived') → verify: reject_count 0, 손님 이력 0
 - [x] 12/29 신규 승인 마사지사 3명(s01 Võ trung thông, s02 Thu Uyên, s03 Nguyễn Trung Hậu) 첫 사진 유니폼 변환·교체 → verify: 103명 중 유니폼 103, 미변환 0
-- [ ] 2~5번째 사진 중 HEIC 파일(확장자만 webp) 9장(6명): 업로드 때 변환하도록 고칠지 사용자 결정
+- [x] 2~5번째 사진 중 HEIC 파일(확장자만 webp) 9장(6명) 확인 → verify: 앱이 쓰는 축소 주소(render/image)가 JPG 로 바꿔 줘서 정상 표시, 수정 불필요
