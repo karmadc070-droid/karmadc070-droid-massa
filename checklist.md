@@ -5382,3 +5382,4 @@ vi:
 - [x] BL-4. 마사지사 '📵 손님 답 없음' 버튼(sql/cancel_no_reply.sql): 수락 뒤 채팅을 보내고 10분 답 없을 때만, 손님 이력 1회·마사지사 벌점 제외 → verify: 되돌림 시험 9개, node --check, 배포 md5
 - [x] BL-5. 자동 완료 38건을 실적·무료 20건·매출·등급·초대 보상에서 제외(sql/exclude_auto_completed.sql, 기록과 후기는 유지) → verify: 되돌림 시험, founding_used 합 8
 - [x] BL-6. Hằng·Smile 답 없음 취소 벌점 정정(sql/fix_no_reply_penalty_1229.sql) → verify: reject_count 0
+- [x] BL-7. Quyên Quyên(4건)·Ánh Hồng(1건) 취소 벌점 면제(sql/fix_waive_penalty_1229.sql, cancelled_by='provider_waived') → verify: reject_count 0, 손님 이력 0

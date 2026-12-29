@@ -46,7 +46,7 @@ begin
     from public.bookings b
    where b.customer_id = old.id and b.created_at >= now() - interval '30 days'
      and (b.no_show_at is not null or b.cancelled_by = 'no_reply'
-          or (b.cancelled_at is not null and coalesce(b.cancelled_by, '') not in ('expired', 'provider')
+          or (b.cancelled_at is not null and coalesce(b.cancelled_by, '') not in ('expired', 'provider', 'provider_waived')
               and b.scheduled_at - b.cancelled_at < interval '1 hour'));
   v_block := case when old.booking_blocked_until > now() then old.booking_blocked_until end;
   if cardinality(v_late) > 0 or v_block is not null then
@@ -64,7 +64,7 @@ returns integer language plpgsql security definer set search_path = '' as $$
 declare n integer; ns integer; v_block timestamptz;
 begin
   select count(*) filter (where b.no_show_at is not null or b.cancelled_by = 'no_reply'
-                            or (b.cancelled_at is not null and coalesce(b.cancelled_by, '') not in ('expired', 'provider')
+                            or (b.cancelled_at is not null and coalesce(b.cancelled_by, '') not in ('expired', 'provider', 'provider_waived')
                                 and b.scheduled_at - b.cancelled_at < interval '1 hour')),
          count(*) filter (where b.no_show_at is not null)
     into n, ns
