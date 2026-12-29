@@ -182,8 +182,9 @@ begin
       'v_anon',   (select count(*) from app_visit where visit_date = today and role is null),
       'signups',  (select count(*) from auth.users
                     where (created_at at time zone tz)::date = today),
-      'bookings', (select count(distinct coalesce(group_id, id)) from bookings
-                    where (created_at at time zone tz)::date = today),
+      -- 요청은 첫 줄이 만들어진 날에 센다. 자정 넘어 다른 마사지사에게 더 보낸 줄로 오늘에 다시 잡히지 않게 (2026-12-29)
+      'bookings', (select count(*) from (select 1 from bookings group by coalesce(group_id, id)
+                    having (min(created_at) at time zone tz)::date = today) g),
       'waiting',  (select count(distinct coalesce(group_id, id)) from bookings where status = 'requested'),
       'done',     (select count(*) from bookings
                     where status = 'completed' and not auto_completed and (completed_at at time zone tz)::date = today),
