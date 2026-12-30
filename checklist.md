@@ -5385,3 +5385,7 @@ vi:
 - [x] BL-7. Quyên Quyên(4건)·Ánh Hồng(1건) 취소 벌점 면제(sql/fix_waive_penalty_1229.sql, cancelled_by='provider_waived') → verify: reject_count 0, 손님 이력 0
 - [x] 12/29 신규 승인 마사지사 3명(s01 Võ trung thông, s02 Thu Uyên, s03 Nguyễn Trung Hậu) 첫 사진 유니폼 변환·교체 → verify: 103명 중 유니폼 103, 미변환 0
 - [x] 2~5번째 사진 중 HEIC 파일(확장자만 webp) 9장(6명) 확인 → verify: 앱이 쓰는 축소 주소(render/image)가 JPG 로 바꿔 줘서 정상 표시, 수정 불필요
+
+## 2026-12-30 안드로이드 1.1.116 정식 출시 (R8)
+- [x] DEX 19.2MB → 7.2MB, 플레이 production 1.1.116 completed. PC 에서 codemagic.yaml 안드로이드 단계를 그대로 돌림(Projects\_ops_vps\cmrun.py, 작업 폴더 C:\Users\user\build-tmp). Play 업로드·승격은 Projects\_ops_vps\play_tool.py. GitHub 에뮬레이터에서 실행 확인.
+- [ ] 실기기에서 로그인·푸시·위치·광고 확인. 1/1 Codemagic 은 iOS 만 돌리면 됨.
