@@ -2204,6 +2204,7 @@ async function refreshSession() {
   applyProviderLang();   // 마사지사는 베트남어로 — 직접 고른 사람은 건드리지 않는다
   refreshNotiDot();
   subscribeNotifications();
+  askVisitConfirm();
   loadBlocks();
   setupPush();
   setTimeout(checkProviderDevice, 12000);   // 등록이 끝날 시간을 준 뒤 서버에 기기가 있는지 본다
@@ -2373,7 +2374,12 @@ function subscribeNotifications() {
       const n = payload.new || {};
       const dot = document.querySelector('.hdot'); if (dot) dot.style.display = 'block';
       // 다른 사람이 먼저 수락하면 내 사본은 지워진다. 받은 신청 목록에서도 바로 뺀다
-      if (n.kind === 'booking_taken' && window.loadIncoming) window.loadIncoming();
+      if (/^booking_(taken|visit_ok|no_confirm)$/.test(n.kind) && window.loadIncoming) window.loadIncoming();
+      if (/^booking_(confirm_ask|unconfirmed)$/.test(n.kind)) {
+        askVisitConfirm();   // 확인할 예약이 있으면 묻고, 취소됐으면 묻던 창을 닫는다
+        const mb = document.getElementById('myBookings');
+        if (mb && mb.classList.contains('on')) loadMyBookings();
+      }
       // 알림 화면을 보고 있으면 즉시 갱신
       const sc = document.getElementById('notifications');
       if (sc && sc.classList.contains('on')) { renderNotifications(); }
@@ -2610,10 +2616,10 @@ function openPushTap() {
   if (!d) return;
   // ★ booking_new 가 빠져 있었다 (2026-10-19). 마사지사가 알림을 눌러도
   //    알림 목록까지만 가고 거기서 끝났다. 수락할 화면으로 보낸다.
-  if (SESSION && d.kind === 'booking_new') { openIncoming(); }
+  if (SESSION && /^booking_(new|visit_ok|no_confirm)$/.test(d.kind)) { openIncoming(); }
   else if ((d.kind === 'promo_provider' || d.kind === 'rebook') && d.provider_id) { openProfile(d.provider_id); }   // 저녁 '오늘의 테라피스트' (2026-10-28)
   else if (SESSION && d.kind === 'booking_completed' && d.booking_id) { window.go('myBookings'); loadMyBookings(); openReviewFor(d.booking_id); }
-  else if (SESSION && /^booking_(confirmed|on_the_way|completed|cancelled)$/.test(d.kind)) { window.go('myBookings'); loadMyBookings(); }
+  else if (SESSION && /^booking_(confirmed|confirm_ask|unconfirmed|on_the_way|completed|cancelled)$/.test(d.kind)) { window.go('myBookings'); loadMyBookings(); }
   else if (SESSION && /^chat/.test(d.kind)) { openChatTap(); }
   else if (SESSION && d.kind === 'referral_reward') { openCouponsFresh(); }                          // 친구 초대 쿠폰 (2026-10-29)
   else if (SESSION && (d.kind === 'referral_bonus' || d.kind === 'invite_promo')) { openInvite(); }  // 마사지사 초대 적립·홍보
@@ -2901,6 +2907,8 @@ async function submitBooking() {
         .replace('{km}', String(Math.round(km))))) return;
   }
   if (!isBookable(scheduled, new Date())) { alert('지금부터 30분 이후의 시간만 예약할 수 있습니다. 날짜나 시간을 다시 골라 주세요.'); window.go('time'); return; }
+  if (!await ensureNotBlocked()) return;
+  await askPushForBooking();
   const row = {
     customer_id: SESSION.user.id,
     provider_id: SEL.provider?.id || null,
@@ -2920,6 +2928,7 @@ async function submitBooking() {
     // 같은 요청을 여러 마사지사에게 보낼 때 하나로 묶는 열쇠.
     // 10분 안에 수락이 없으면 가까운 다른 사람에게 같은 group_id 로 더 보낸다.
     group_id: uuid4(),
+    needs_confirm: true,   // 수락 뒤 10분 안에 방문 확인을 눌러야 한다 (2026-12-30). 버튼이 없는 옛 앱은 이 값을 안 보낸다
     payment_method: SEL.payment,
     // 서버가 예약을 받을 때 이 값을 다시 계산해 덮어쓴다. 화면과 어긋나지 않게 같은 규칙으로 보낸다.
     amount_vnd: priceOf(svc)
@@ -2980,6 +2989,7 @@ async function submitBooking() {
             .replace('{n}', String(fanout + 1))
         : T('{name} 테라피스트에게 요청을 보냈습니다. 수락을 기다리는 중입니다.').replace('{name}', nm)
           + ' ' + T('10분 안에 답이 없으면 가까운 다른 테라피스트를 추천해 드립니다.');
+    if (!error) lead.textContent += ' ' + T('테라피스트가 수락하면 10분 안에 방문 확인을 눌러 주세요.');
   }
   // 채팅 버튼을 내놓지 않는다 (2026-10-15 방침).
   // 방금 보낸 요청이라 테라피스트는 아직 수락도, 말도 하지 않았다.
@@ -2989,6 +2999,51 @@ async function submitBooking() {
   window.go('done');
 }
 window.submitBooking = submitBooking;
+
+// ── 방문 확인 (2026-12-30) ──
+// 마사지사가 수락하면 손님이 10분 안에 '네, 와 주세요' 를 눌러야 출발할 수 있다. 안 누르면 서버(cancel_unconfirmed_bookings)가 취소한다.
+const waitsConfirm = b => b.status === 'confirmed' && b.needs_confirm && !b.customer_confirmed_at;
+const confirmLeft = b => Math.max(1, Math.ceil((new Date(b.accepted_at).getTime() + 600000 - Date.now()) / 60000));
+const confirmLeftText = b => T('{n}분 안에 확인해 주세요. 확인이 없으면 예약이 취소됩니다.').replace('{n}', confirmLeft(b));
+// 예약을 보내기 전에 알림을 켜 달라고 한다. 켜지 않아도 예약은 막지 않는다 — 메일로도 알린다
+async function askPushForBooking() {
+  const s = await permStates();
+  if (!['prompt', 'default', 'denied'].includes(s.noti)) return;
+  if (s.noti === 'denied') { alert(T('알림이 꺼져 있어요. 테라피스트가 수락하면 10분 안에 방문 확인을 눌러야 하니, 휴대폰 설정에서 massa 알림을 켜 주세요.')); return; }
+  if (!confirm(T('테라피스트가 수락하면 10분 안에 방문 확인을 눌러야 해요. 바로 알 수 있게 알림을 켤까요?'))) return;
+  const N = window.MassaNative;
+  if (N && N.registerPush && (N.platform === 'ios' || N.platform === 'android')) { PUSH_ASKED = false; setupPush(); return; }
+  try { if (await Notification.requestPermission() === 'granted') await subscribeWebPush(); } catch (e) {}
+}
+// 확인을 기다리는 내 예약이 있으면 화면 아래에 바로 묻는다. 앱을 열 때, 돌아왔을 때, 알림이 왔을 때 부른다
+async function askVisitConfirm() {
+  let ov = document.getElementById('visitAsk');
+  if (!SESSION) { if (ov) ov.style.display = 'none'; return; }
+  const { data } = await sb.from('bookings').select('id, status, needs_confirm, customer_confirmed_at, accepted_at, scheduled_at, providers(display_name)')
+    .eq('customer_id', SESSION.user.id).eq('status', 'confirmed').eq('needs_confirm', true).is('customer_confirmed_at', null)
+    .order('accepted_at', { ascending: false }).limit(1);
+  const b = data && data[0];
+  if (!b) { if (ov) ov.style.display = 'none'; return; }
+  if (!ov) { ov = document.createElement('div'); ov.id = 'visitAsk'; ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(20,25,28,.5);display:flex;align-items:flex-end;justify-content:center'; document.body.appendChild(ov); }
+  const at = new Date(b.scheduled_at).toLocaleString(LANG, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  ov.innerHTML = '<div class="svc-sheet"><div class="svc-grip"></div>'
+    + '<div class="svc-title">🙋 ' + rEsc(T('{name} 테라피스트가 수락했어요. 방문할까요?').replace('{name}', (b.providers && b.providers.display_name) || '')) + '</div>'
+    + '<div class="hint" style="font-size:14px;line-height:1.5">🕒 ' + rEsc(at) + '<br>⏰ ' + rEsc(confirmLeftText(b)) + '</div>'
+    + '<div style="display:flex;gap:8px;margin-top:14px"><button class="chip" id="visitLater" style="flex:1">' + rEsc(T('나중에')) + '</button>'
+    + '<button class="bookbtn" id="visitOk" style="flex:2">' + rEsc(T('네, 와 주세요')) + '</button></div></div>';
+  ov.style.display = 'flex';
+  ov.querySelector('#visitLater').onclick = () => { ov.style.display = 'none'; };
+  ov.querySelector('#visitOk').onclick = () => confirmVisit(b.id);
+}
+window.confirmVisit = async function (id) {
+  const { error } = await sb.rpc('confirm_visit', { p_id: id });
+  const ov = document.getElementById('visitAsk'); if (ov) ov.style.display = 'none';
+  if (error) alert(error.hint === 'bad_status' ? T('이미 취소되었거나 확인할 수 없는 예약입니다.') : T('바꾸지 못했습니다.') + ' ' + error.message);
+  else showToast(T('확인했습니다. 테라피스트에게 알렸어요.'));
+  const sc = document.getElementById('myBookings');
+  if (sc && sc.classList.contains('on')) loadMyBookings();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) askVisitConfirm(); });
 
 // ── 코스 목록 ──
 // DB 에 있는 종류만 그린다. 가격도 DB 에서 읽는다. 종류를 늘리거나 내려도 여기는 안 고쳐도 된다.
@@ -3107,7 +3162,10 @@ async function loadMyBookings() {
       <div class="trow1"><span class="t">${b.services?.name || '서비스'}</span><span style="color:${stColor};font-weight:bold;font-size:12px"><span>${stLabel(b)}</span></span></div>
       <div class="d">${b.providers?.display_name || '미배정'} · ${new Date(b.scheduled_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
       <div class="d">${b.hotel_name || ''} ${b.room_number || ''} · ${b.amount_vnd.toLocaleString()}₫${payTxt}</div>
+      ${waitsConfirm(b) ? `<div class="d" style="color:#E5484D;font-weight:700">⏰ ${confirmLeftText(b)}</div>` : ''}
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        ${waitsConfirm(b) ? `<button class="chip sel" onclick="confirmVisit('${b.id}')">🙋 ${T('네, 와 주세요')}</button>` : ''}
+        ${b.cancelled_by === 'no_confirm' && b.provider_id ? `<button class="chip sel" onclick="openProfile('${b.provider_id}')">${T('다시 예약하기')}</button>` : ''}
         ${b.status === 'on_the_way' && b.provider_id ? `<button class="chip sel" onclick="openTrack('${b.id}')">🛵 ${T('오는 중 보기')}</button>` : ''}
         ${canChat ? `<button class="chip sel" onclick="openChat('${b.provider_id}','${(b.providers?.display_name || '테라피스트').replace(/'/g, "\\'")}')">💬 채팅</button>` : ''}
         ${waitChat ? `<span class="hint" style="align-self:center"><span>${T('테라피스트가 먼저 연락드립니다.')}</span></span>` : ''}
@@ -3194,7 +3252,7 @@ window.sendAlt = async function (bookingId, providerId) {
     front_desk_note: src.front_desk_note, address: src.address,
     lat: src.lat, lng: src.lng, place_id: src.place_id,
     status: 'requested', payment_method: src.payment_method,
-    amount_vnd: src.amount_vnd, group_id: src.group_id || uuid4()
+    amount_vnd: src.amount_vnd, group_id: src.group_id || uuid4(), needs_confirm: true
   };
   const { error } = await sb.from('bookings').insert(row);
   if (error) { alert(T('요청을 보내지 못했습니다: ') + error.message); return; }
@@ -3433,7 +3491,7 @@ async function ensureNotBlocked() {
   try {
     const { data } = await sb.from('profiles').select('booking_blocked_until').eq('id', SESSION.user.id).single();
     if (data && data.booking_blocked_until && new Date(data.booking_blocked_until) > new Date()) {
-      alert('임박 취소·노쇼가 누적되어 ' + new Date(data.booking_blocked_until).toLocaleDateString() + '까지 새 예약이 제한됩니다.');
+      alert(T('취소·노쇼·방문 미확인이 누적되어 {d}까지 새 예약이 제한됩니다.').replace('{d}', new Date(data.booking_blocked_until).toLocaleDateString()));
       return false;
     }
   } catch (e) {}
@@ -4923,7 +4981,7 @@ const DICT = {
   '취소 횟수에 포함': ['được tính vào số lần hủy', 'counts toward your cancellation limit', '将计入取消次数', 'キャンセル回数に含まれます'],
   '됩니다.': ['.', '.', '。', '。'],
   '시간 전까지는 자유롭게 취소할 수 있습니다.': ['giờ trước giờ hẹn, bạn có thể hủy thoải mái.', 'hours before the appointment, you can cancel freely.', '小时前可自由取消。', '時間前までは自由にキャンセルできます。'],
-  '임박 취소·노쇼가 누적되어': ['Do hủy sát giờ và không đến bị tích lũy,', 'Due to repeated last-minute cancellations and no-shows,', '因临近取消与爽约累计，', '直前キャンセル・無断不参加が累積したため'],
+  '취소·노쇼·방문 미확인이 누적되어 {d}까지 새 예약이 제한됩니다.': ['Do nhiều lần hủy, không có mặt hoặc không xác nhận, bạn không thể đặt lịch mới đến {d}.', 'Due to repeated cancellations, no-shows or missed confirmations, new bookings are blocked until {d}.', '因多次取消、爽约或未确认，{d}前无法新建预约。', 'キャンセル・無断不参加・訪問未確認が重なったため、{d}まで新しい予約はできません。'],
   '✓ 인증': ['✓ Đã xác minh', '✓ Verified', '✓ 已认证', '✓ 認証済み'],
   '💬 예약 후 채팅하기': ['💬 Nhắn tin sau khi đặt lịch', '💬 Chat after booking', '💬 预约后聊天', '💬 予約後にチャット'],
   '✅ 팁 없음, 이동비 없음': ['✅ Không tip, không phí di chuyển', '✅ No tips, no travel fee', '✅ 无小费，无交通费', '✅ チップなし・出張費なし'],
@@ -4966,6 +5024,23 @@ const DICT = {
      'Please give a reason. The customer will not see it.',
      '请填写拒绝理由。客人看不到。', '断る理由を書いてください。お客様には見えません。'],
   '사유를 적어 주세요.': ['Vui lòng ghi lý do.', 'Please give a reason.', '请填写理由。', '理由を書いてください。'],
+  '네, 와 주세요': ['Vâng, mời đến', 'Yes, please come', '好的，请过来', 'はい、来てください'],
+  '다시 예약하기': ['Đặt lại', 'Book again', '重新预约', 'もう一度予約する'],
+  '{n}분 안에 확인해 주세요. 확인이 없으면 예약이 취소됩니다.': ['Vui lòng xác nhận trong {n} phút. Nếu không, lịch đặt sẽ bị hủy.', 'Please confirm within {n} min, or the booking will be cancelled.', '请在{n}分钟内确认，否则预约将被取消。', '{n}分以内に確認してください。確認がない場合、予約はキャンセルされます。'],
+  '{name} 테라피스트가 수락했어요. 방문할까요?': ['{name} đã nhận lịch. Bạn xác nhận để kỹ thuật viên đến nhé?', '{name} accepted your booking. Shall they come?', '{name} 已接受预约。确认上门吗？', '{name}さんが予約を受けました。訪問してもよろしいですか？'],
+  '확인했습니다. 테라피스트에게 알렸어요.': ['Đã xác nhận. Chúng tôi đã báo cho kỹ thuật viên.', 'Confirmed. We have told your therapist.', '已确认，并已通知理疗师。', '確認しました。セラピストにお知らせしました。'],
+  '이미 취소되었거나 확인할 수 없는 예약입니다.': ['Lịch này đã bị hủy hoặc không thể xác nhận.', 'This booking was cancelled or can no longer be confirmed.', '该预约已取消或无法确认。', 'この予約はキャンセル済みか、確認できません。'],
+  '테라피스트가 수락하면 10분 안에 방문 확인을 눌러 주세요.': ['Khi kỹ thuật viên nhận lịch, hãy bấm xác nhận trong vòng 10 phút.', 'Once a therapist accepts, please tap to confirm the visit within 10 minutes.', '理疗师接受后，请在10分钟内点击确认上门。', 'セラピストが承諾したら、10分以内に訪問の確認を押してください。'],
+  '테라피스트가 수락하면 10분 안에 방문 확인을 눌러야 해요. 바로 알 수 있게 알림을 켤까요?': ['Khi kỹ thuật viên nhận lịch, bạn cần bấm xác nhận trong 10 phút. Bật thông báo để biết ngay nhé?', 'When a therapist accepts, you need to confirm within 10 minutes. Turn on notifications so you know right away?', '理疗师接受后，您需要在10分钟内确认。要开启通知以便及时知道吗？', 'セラピストが承諾したら10分以内に確認が必要です。すぐ分かるように通知をオンにしますか？'],
+  '알림이 꺼져 있어요. 테라피스트가 수락하면 10분 안에 방문 확인을 눌러야 하니, 휴대폰 설정에서 massa 알림을 켜 주세요.': ['Thông báo đang tắt. Khi kỹ thuật viên nhận lịch, bạn cần xác nhận trong 10 phút, nên hãy bật thông báo massa trong phần cài đặt điện thoại.', 'Notifications are off. You need to confirm within 10 minutes after a therapist accepts, so please turn on massa notifications in your phone settings.', '通知已关闭。理疗师接受后您需要在10分钟内确认，请在手机设置中开启 massa 通知。', '通知がオフになっています。セラピストの承諾後10分以内に確認が必要なので、端末の設定で massa の通知をオンにしてください。'],
+  '손님 확인을 기다리는 중이에요. 아직 출발하지 마세요.': ['Đang chờ khách xác nhận. Vui lòng chưa xuất phát.', 'Waiting for the customer to confirm. Please do not leave yet.', '正在等待客人确认，请先不要出发。', 'お客様の確認を待っています。まだ出発しないでください。'],
+  '손님이 방문을 확인했어요. 출발하셔도 됩니다.': ['Khách đã xác nhận. Bạn có thể xuất phát.', 'The customer has confirmed. You can leave now.', '客人已确认，您可以出发了。', 'お客様が訪問を確認しました。出発して大丈夫です。'],
+  '수락했습니다. 손님이 방문을 확인하면 알려 드려요. 그때까지 출발하지 마세요.': ['Đã nhận. Chúng tôi sẽ báo khi khách xác nhận. Vui lòng chưa xuất phát trước lúc đó.', 'Accepted. We will tell you when the customer confirms. Please do not leave until then.', '已接受。客人确认后会通知您，在此之前请不要出发。', '受けました。お客様が確認したらお知らせします。それまで出発しないでください。'],
+  '수락하면 손님에게 방문 확인을 물어봐요. 손님이 확인했다는 알림이 오기 전에는 출발하지 마세요. 10분 안에 확인이 없으면 자동으로 취소되고 내 기록에는 남지 않아요.': ['Sau khi bạn nhận, khách sẽ được hỏi xác nhận. Đừng xuất phát trước khi có thông báo khách đã xác nhận. Nếu sau 10 phút khách không xác nhận, lịch tự hủy và không tính vào lịch sử của bạn.', 'After you accept, the customer is asked to confirm. Do not leave until you are told they confirmed. If they do not confirm within 10 minutes, the booking is cancelled and does not count against you.', '您接受后，系统会请客人确认。收到客人已确认的通知前请不要出发。10分钟内未确认会自动取消，不计入您的记录。', '受けると、お客様に訪問の確認を求めます。確認のお知らせが届くまで出発しないでください。10分以内に確認がなければ自動でキャンセルされ、あなたの記録には残りません。'],
+  '테라피스트가 수락했습니다. 10분 안에 방문을 확인해 주세요': ['Kỹ thuật viên đã nhận lịch. Vui lòng xác nhận trong 10 phút', 'Your therapist accepted. Please confirm within 10 minutes', '理疗师已接受，请在10分钟内确认上门', 'セラピストが承諾しました。10分以内に訪問を確認してください'],
+  '손님이 방문을 확인했습니다. 출발하셔도 됩니다': ['Khách đã xác nhận. Bạn có thể xuất phát', 'The customer confirmed. You can leave now', '客人已确认，您可以出发了', 'お客様が確認しました。出発して大丈夫です'],
+  '방문 확인이 없어 예약이 취소되었습니다': ['Lịch đặt đã bị hủy vì bạn chưa xác nhận', 'Your booking was cancelled because it was not confirmed', '因未确认上门，预约已被取消', '訪問の確認がなかったため、予約がキャンセルされました'],
+  '손님이 확인하지 않아 취소되었습니다. 출발하지 마세요': ['Khách không xác nhận nên lịch đã hủy. Vui lòng không xuất phát', 'Cancelled: the customer did not confirm. Please do not leave', '客人未确认，预约已取消，请不要出发', 'お客様の確認がなくキャンセルされました。出発しないでください'],
   '손님 답 없음': ['Khách không trả lời', 'No reply from customer', '客人未回复', 'お客様の返信なし'],
   '손님이 답이 없어서 예약을 취소할까요? 이 취소는 내 취소 기록에 들어가지 않습니다.': ['Khách không trả lời, bạn muốn hủy lịch này? Lần hủy này không tính vào lịch sử hủy của bạn.', 'Cancel this booking because the customer is not replying? This will not count toward your cancellations.', '客人未回复，要取消此预约吗？此次取消不会计入您的取消记录。', 'お客様から返信がないため、この予約をキャンセルしますか？このキャンセルはあなたのキャンセル記録に含まれません。'],
   '먼저 채팅으로 손님에게 메시지를 보내 주세요. 10분 동안 답이 없으면 누를 수 있어요.': ['Hãy nhắn tin cho khách qua chat trước. Nếu sau 10 phút khách không trả lời, bạn có thể bấm nút này.', 'Please message the customer in chat first. If there is no reply for 10 minutes, you can use this button.', '请先通过聊天给客人发消息。10分钟内未回复时即可使用此按钮。', 'まずチャットでお客様にメッセージを送ってください。10分間返信がなければ押せます。'],
@@ -5132,7 +5207,7 @@ window.T = T;
 // alert·confirm·prompt 도 번역을 거치게 한다 (호출부를 일일이 고치지 않아도 된다)
 // '삭제에 실패했습니다: ' + error.message 처럼 뒤에 값이 붙는 문구는 통째로는 사전에 없다.
 // 앞부분만 사전에 두고, 매칭되면 그 부분만 바꾼다. 긴 것부터 비교해야 잘못 걸리지 않는다
-const MSG_PREFIX = ['AI 변환 실패 — 원본 사진을 유지합니다.', '임박 취소·노쇼가 누적되어',
+const MSG_PREFIX = ['AI 변환 실패 — 원본 사진을 유지합니다.',
   '신고 사유를 입력하세요', '결제 처리 실패:', '삭제에 실패했습니다:', '업로드 실패:',
   '재제출 실패:', '저장 실패:', '실패:'].sort((a, b) => b.length - a.length);
 function Tmsg(m) {
@@ -5711,7 +5786,7 @@ async function loadIncoming() {
         + '<button class="chip" onclick="rejectIncoming(\'' + b.id + '\')">' + rEsc(T('거절')) + '</button>'
       // 수락한 뒤 — 출발하면 손님이 지도에서 오는 길을 본다(앱을 켜 둔 동안만). 도착하면 공유가 끝난다
       : b.status === 'confirmed'
-        ? '<button class="chip sel" onclick="departIncoming(\'' + b.id + '\')">🚗 ' + rEsc(T('출발')) + '</button>'
+        ? (waitsConfirm(b) ? '' : '<button class="chip sel" onclick="departIncoming(\'' + b.id + '\')">🚗 ' + rEsc(T('출발')) + '</button>')
           + '<button class="chip" onclick="cancelIncoming(\'' + b.id + '\',\'confirmed\')">' + rEsc(T('갈 수 없어요')) + '</button>'
           + '<button class="chip" onclick="noReplyIncoming(\'' + b.id + '\')">📵 ' + rEsc(T('손님 답 없음')) + '</button>'
       : b.status === 'on_the_way'
@@ -5735,6 +5810,8 @@ async function loadIncoming() {
       + (b.front_desk_note ? '🏨 ' + rEsc(T(b.front_desk_note)) + '<br>' : '')
       + '💆 ' + rEsc((b.services && b.services.name) || '-') + '<br>'
       + '💰 ' + Number(b.amount_vnd || 0).toLocaleString() + '₫</div>'
+      + (waitsConfirm(b) ? '<div style="color:#E5484D;font-size:13px;font-weight:700;margin-top:8px">⏳ ' + rEsc(T('손님 확인을 기다리는 중이에요. 아직 출발하지 마세요.')) + '</div>'
+        : b.status === 'confirmed' && b.customer_confirmed_at ? '<div style="color:#1E6B45;font-size:13px;font-weight:700;margin-top:8px">✅ ' + rEsc(T('손님이 방문을 확인했어요. 출발하셔도 됩니다.')) + '</div>' : '')
       + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' + acts
       + '<button class="chip" onclick="openChatAsProvider(\'' + b.id + '\',\'' + b.customer_id + '\',\'' + b.provider_id + '\')">💬 '
       + rEsc(T('채팅')) + '</button></div></div>';
@@ -5790,6 +5867,7 @@ const TOUR = [
   { sel: '[data-t="map"]', tap: 1, say: '지도 보기를 누르면 손님 위치가 구글 지도로 열려요.' },
   { sel: '[data-t="desk"]', say: '호텔 프론트 통과 방법이에요. 출발하기 전에 꼭 읽어 두세요.' },
   { sel: '[data-t="chat"]', tap: 1, say: '모르는 건 채팅으로 물어보세요. 손님 말은 번역 버튼을 누르면 내 언어로 보여요.' },
+  { sel: '#tourCard', say: '수락하면 손님에게 방문 확인을 물어봐요. 손님이 확인했다는 알림이 오기 전에는 출발하지 마세요. 10분 안에 확인이 없으면 자동으로 취소되고 내 기록에는 남지 않아요.' },
   { sel: '[data-t="cancel"]', say: '못 가게 되면 채팅으로만 말하지 말고 꼭 이 버튼을 눌러 이유를 적으세요. 그래야 손님이 다른 마사지사를 찾을 수 있어요.' },
   { sel: '[data-t="depart"]', tap: 1, say: '집을 나설 때 출발을 누르세요. 손님이 내가 오는 길을 지도에서 봐요.', st: 'on_the_way' },
   { sel: '[data-t="arrive"]', tap: 1, say: '손님에게 도착하면 도착을 누르세요. 약속 30분 전부터 누를 수 있어요.', st: 'in_progress' },
@@ -6145,13 +6223,13 @@ window.editAutoDuty = async function (pid) {
 // 수락은 update 가 아니라 서버 함수로 한다. 같은 요청이 여러 사람에게 가 있을 수 있어서,
 // 둘이 같은 순간에 누르면 update 로는 둘 다 확정된다. 운영 콘솔도 같은 함수를 쓴다.
 window.acceptIncoming = async function (id) {
-  const { error } = await sb.rpc('accept_booking', { p_id: id });
+  const { data, error } = await sb.rpc('accept_booking', { p_id: id });
   if (error) {
     alert(/already_taken|먼저 수락/.test(error.message || '')
       ? T('다른 마사지사가 먼저 수락했습니다.')
       : T('수락하지 못했습니다.') + ' ' + error.message);
   } else {
-    alert(T('수락했습니다. 손님에게 알림이 갔습니다.'));
+    alert(T(data && data.needs_confirm ? '수락했습니다. 손님이 방문을 확인하면 알려 드려요. 그때까지 출발하지 마세요.' : '수락했습니다. 손님에게 알림이 갔습니다.'));
   }
   loadIncoming(); paintIncomingRow(); paintBkTabs();
 };
@@ -6264,6 +6342,7 @@ window.departIncoming = async function (id) {
   if (!confirm(T('출발할까요? 도착할 때까지 이 화면을 켜 두면 손님이 지도에서 오는 길을 봅니다.'))) return;
   const { data, error } = await sb.from('bookings').update({ status: 'on_the_way' })
     .eq('id', id).eq('status', 'confirmed').select('id');
+  if (error && error.hint === 'not_confirmed') { alert(T('손님 확인을 기다리는 중이에요. 아직 출발하지 마세요.')); loadIncoming(); return; }
   if (error || !data || !data.length) { alert(T('바꾸지 못했습니다.') + (error ? ' ' + error.message : '')); loadIncoming(); return; }
   startSharing(id);
   loadIncoming();
@@ -6534,7 +6613,7 @@ async function openChatTap() {
 }
 window.tapNoti = function (kind, pid) {
   if ((kind === 'promo_provider' || kind === 'rebook') && pid) { openProfile(pid); return; }   // rebook: 완료 14일 뒤 재예약 (2026-10-29)
-  if (kind === 'booking_new') { openIncoming(); return; }
+  if (/^booking_(new|visit_ok|no_confirm)$/.test(kind)) { openIncoming(); return; }
   if (kind === 'area_prompt') { initProvArea(); return; }   // 위치 허용 안내 푸시 (2026-12-11)
   if (/^chat/.test(kind)) { openChatTap(); return; }
   if (kind === 'referral_reward') { openCouponsFresh(); return; }
