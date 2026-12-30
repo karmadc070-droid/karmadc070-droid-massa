@@ -223,6 +223,11 @@ async function sendFcm(deviceToken: string, title: string, body: string, kind: s
 const TITLE: Record<string, Record<string, string>> = {
   booking_new: { vi: "Có lịch đặt mới", ko: "새 예약이 들어왔습니다", en: "New booking received" },
   booking_confirmed: { vi: "Đã xác nhận đặt lịch", ko: "예약이 확정되었습니다", en: "Your booking is confirmed" },
+  // 방문 확인 (2026-12-30): 앞 둘은 손님, 뒤 둘은 마사지사가 받는다
+  booking_confirm_ask: { vi: "Kỹ thuật viên đã nhận lịch — hãy xác nhận trong 10 phút", ko: "테라피스트가 수락했어요 — 10분 안에 확인해 주세요", en: "Therapist accepted — please confirm within 10 min" },
+  booking_unconfirmed: { vi: "Lịch đặt đã hủy vì bạn chưa xác nhận", ko: "방문 확인이 없어 예약이 취소되었습니다", en: "Booking cancelled — it was not confirmed" },
+  booking_visit_ok: { vi: "Khách đã xác nhận — bạn có thể xuất phát", ko: "손님이 확인했습니다 — 출발하셔도 됩니다", en: "Customer confirmed — you can leave now" },
+  booking_no_confirm: { vi: "Đừng xuất phát — khách không xác nhận nên lịch đã hủy", ko: "출발하지 마세요 — 손님 확인이 없어 취소됐습니다", en: "Do not leave — cancelled, customer did not confirm" },
   booking_on_the_way: { vi: "Kỹ thuật viên đang trên đường đến", ko: "테라피스트가 출발했습니다", en: "Your therapist is on the way" },
   booking_completed: { vi: "Dịch vụ đã hoàn tất. Hãy để lại đánh giá nhé.", ko: "서비스가 완료되었습니다. 평가를 남겨주세요", en: "Your service is complete. Please leave a review." },
   booking_cancelled: { vi: "Đã hủy đặt lịch.", ko: "예약이 취소되었습니다.", en: "Your booking has been cancelled." },
@@ -239,6 +244,16 @@ const TITLE: Record<string, Record<string, string>> = {
 };
 // 본문도 받는 사람 언어로 바꿔 보내는 종류. 여기 없는 종류는 DB 본문 그대로
 const BODY: Record<string, Record<string, string>> = {
+  booking_confirm_ask: {
+    vi: "Bấm “Vâng, mời đến” trong ứng dụng để kỹ thuật viên xuất phát. Nếu không, lịch sẽ bị hủy.",
+    ko: "앱에서 ‘네, 와 주세요’를 눌러야 테라피스트가 출발합니다. 누르지 않으면 예약이 취소됩니다.",
+    en: "Tap “Yes, please come” in the app so your therapist can leave. Otherwise the booking will be cancelled.",
+  },
+  booking_unconfirmed: {
+    vi: "Bạn có thể đặt lại trong mục đặt lịch của mình.",
+    ko: "‘내 예약’에서 다시 예약하실 수 있어요.",
+    en: "You can book again from your bookings list.",
+  },
   approved: {
     vi: "Chúc mừng! Bạn đã được duyệt và khách hàng có thể đặt lịch với bạn. Hãy bật thông báo để không bỏ lỡ đơn mới.",
     ko: "등록 신청이 승인되었습니다. 이제 고객 목록에 보이며 예약을 받을 수 있어요. 예약을 놓치지 않게 앱에서 알림을 켜 두세요.",
@@ -257,6 +272,7 @@ const MAIL_SUBJ: Record<string, string> = {
   notice: "massa — Thông báo",
   info: "massa — Thông báo",
   booking_confirmed: "massa — 예약이 확정되었습니다 · Lịch hẹn đã được xác nhận",
+  booking_confirm_ask: "massa — 10분 안에 방문을 확인해 주세요 · Vui lòng xác nhận trong 10 phút",
   chat_first: "massa — 새 메시지가 왔습니다 · Bạn có tin nhắn mới",
 };
 async function emailFallback(db: any, n: Noti): Promise<boolean> {
@@ -266,7 +282,8 @@ async function emailFallback(db: any, n: Noti): Promise<boolean> {
     if (ue) { console.error("메일실패: 사용자조회", ue.message); return false; }
     if (!to) { console.error("메일실패: 메일주소 없음", n.user_id); return false; }
     const body = [
-      BODY[n.kind]?.vi ?? n.body ?? "",
+      // 손님은 여러 나라 사람이라 방문 확인은 세 언어로 쓴다
+      n.kind === "booking_confirm_ask" ? Object.values(BODY[n.kind]).join("\n\n") : BODY[n.kind]?.vi ?? n.body ?? "",
       "",
       "Mở ứng dụng: https://app.massaviet.com",
       "",
@@ -320,7 +337,7 @@ Deno.serve(async (req) => {
       noDevice++;
       // 기기가 없으면 메일로 대신 보낸다. 재시도마다 보내면 스팸이 되므로 첫 시도에만.
       let res = "no_device";
-      if ((n.push_tries ?? 1) <= 1 && ["booking_new", "approved", "notice", "info", "booking_confirmed", "chat_first"].includes(n.kind)) {
+      if ((n.push_tries ?? 1) <= 1 && ["booking_new", "approved", "notice", "info", "booking_confirmed", "booking_confirm_ask", "chat_first"].includes(n.kind)) {
         const ok = await emailFallback(db, n);
         if (ok) emailed++;
         res = ok ? "no_device+emailed" : "no_device+email_failed";
