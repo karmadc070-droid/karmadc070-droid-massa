@@ -5389,3 +5389,9 @@ vi:
 ## 2026-12-30 안드로이드 1.1.116 정식 출시 (R8)
 - [x] DEX 19.2MB → 7.2MB, 플레이 production 1.1.116 completed. PC 에서 codemagic.yaml 안드로이드 단계를 그대로 돌림(Projects\_ops_vps\cmrun.py, 작업 폴더 C:\Users\user\build-tmp). Play 업로드·승격은 Projects\_ops_vps\play_tool.py. GitHub 에뮬레이터에서 실행 확인.
 - [ ] 실기기에서 로그인·푸시·위치·광고 확인. 1/1 Codemagic 은 iOS 만 돌리면 됨.
+
+## 2026-12-30 Play 위치 권한 선언 (기한 2027-01-28)
+- 콘솔 앱 콘텐츠에 '위치 정보 액세스 권한' 선언 1개가 주의 필요로 떠 있다. 기한이 지나면 선언할 때까지 업데이트를 출시할 수 없다.
+- 근거 기능: 마사지사 출발~도착 실시간 위치(startSharing, watchPosition) → '실시간 추적'. 거리순 목록은 대략적 위치면 된다.
+- 연락처·SMS·통화 기록·백그라운드 위치 권한은 쓰지 않는다. targetSdk 36 이라 위치 버튼 의무(37 이상)는 아직 아니다.
+- [ ] 선언 제출(사용자 승인 필요)
