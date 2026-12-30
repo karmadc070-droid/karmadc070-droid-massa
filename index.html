@@ -3491,7 +3491,7 @@ async function ensureNotBlocked() {
   try {
     const { data } = await sb.from('profiles').select('booking_blocked_until').eq('id', SESSION.user.id).single();
     if (data && data.booking_blocked_until && new Date(data.booking_blocked_until) > new Date()) {
-      alert(T('취소·노쇼·방문 미확인이 누적되어 {d}까지 새 예약이 제한됩니다.').replace('{d}', new Date(data.booking_blocked_until).toLocaleDateString()));
+      alert(T('임박 취소·노쇼가 누적되어 {d}까지 새 예약이 제한됩니다.').replace('{d}', new Date(data.booking_blocked_until).toLocaleDateString()));
       return false;
     }
   } catch (e) {}
@@ -4981,7 +4981,7 @@ const DICT = {
   '취소 횟수에 포함': ['được tính vào số lần hủy', 'counts toward your cancellation limit', '将计入取消次数', 'キャンセル回数に含まれます'],
   '됩니다.': ['.', '.', '。', '。'],
   '시간 전까지는 자유롭게 취소할 수 있습니다.': ['giờ trước giờ hẹn, bạn có thể hủy thoải mái.', 'hours before the appointment, you can cancel freely.', '小时前可自由取消。', '時間前までは自由にキャンセルできます。'],
-  '취소·노쇼·방문 미확인이 누적되어 {d}까지 새 예약이 제한됩니다.': ['Do nhiều lần hủy, không có mặt hoặc không xác nhận, bạn không thể đặt lịch mới đến {d}.', 'Due to repeated cancellations, no-shows or missed confirmations, new bookings are blocked until {d}.', '因多次取消、爽约或未确认，{d}前无法新建预约。', 'キャンセル・無断不参加・訪問未確認が重なったため、{d}まで新しい予約はできません。'],
+  '임박 취소·노쇼가 누적되어 {d}까지 새 예약이 제한됩니다.': ['Do nhiều lần hủy sát giờ hoặc không có mặt, bạn không thể đặt lịch mới đến {d}.', 'Due to repeated last-minute cancellations and no-shows, new bookings are blocked until {d}.', '因多次临近取消或爽约，{d}前无法新建预约。', '直前キャンセル・無断不参加が重なったため、{d}まで新しい予約はできません。'],
   '✓ 인증': ['✓ Đã xác minh', '✓ Verified', '✓ 已认证', '✓ 認証済み'],
   '💬 예약 후 채팅하기': ['💬 Nhắn tin sau khi đặt lịch', '💬 Chat after booking', '💬 预约后聊天', '💬 予約後にチャット'],
   '✅ 팁 없음, 이동비 없음': ['✅ Không tip, không phí di chuyển', '✅ No tips, no travel fee', '✅ 无小费，无交通费', '✅ チップなし・出張費なし'],

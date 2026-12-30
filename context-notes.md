@@ -2384,6 +2384,6 @@ dry-run(10/31 12:40 KST 운영 SELECT): 오늘 밤 00시(하노이) 자동 취�
 - 배경: 수락된 64건에서 답한 손님은 33명 중 9명이고, 답은 모두 5분 안에 왔다. 그래서 10분으로 정했다(사용자 승인).
 - 새 화면이 만든 예약(bookings.needs_confirm)에만 적용한다. 옛 앱에는 버튼이 없어 자동 취소하면 멀쩡한 손님이 잘린다.
 - 수락 뒤 채팅으로 말을 건 손님은 자동 취소하지 않는다. 연락이 되는 사람이기 때문이다. 출발은 확인 버튼을 눌러야 열린다.
-- cancelled_by='no_confirm' 은 마사지사 벌점과 손님 임박 취소 횟수 어디에도 안 들어간다. 7일 제한은 cancel_unconfirmed_bookings 가 직접 건다.
+- cancelled_by='no_confirm' 은 마사지사 벌점과 손님 임박 취소 횟수 어디에도 안 들어간다. 처음에는 30일 2회면 7일 제한을 걸었으나, 고객 유치가 우선이라는 사용자 결정으로 같은 날 없앴다(sql/visit_confirm_no_block.sql).
 - 며칠 뒤 예약이나 밤늦은 수락도 똑같이 10분이다. 자는 손님이 취소될 수 있어 실제 사례를 보고 조정한다.
 - 되돌리기: VPS /root/backups 의 massa_fn_before_visit_confirm.sql, massa-index.bak-1230, massa-send-push.bak-1230, crontab.bak-1230

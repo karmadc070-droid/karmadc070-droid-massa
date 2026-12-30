@@ -36,7 +36,7 @@ create temp table y as select * from bookings where id=(select id from x); updat
 set local session_replication_role = origin;
 select pg_temp.setb('11 minutes');
 insert into t(k,v) select '13 두 번째 취소 1', cancel_unconfirmed_bookings()::text;
-insert into t(k,v) select '14 7일 제한', (booking_blocked_until - now())::text from profiles where id=(select c from x);
+insert into t(k,v) select '14 두 번이어도 제한 없음', coalesce(booking_blocked_until::text,'없음') from profiles where id=(select c from x);
 insert into t(k,v) select '15 마사지사 벌점 그대로', (pr.reject_count is not distinct from x.rc)::text from x join providers pr on pr.id=x.p;
 insert into t(k,v) select '16 임박 취소로 안 셈(다른 예약 몫과 같음)', apply_customer_penalty((select c from x), false)||' = '||(select count(*) from bookings b, x where b.customer_id=x.c and b.created_at>=now()-interval '30 days' and b.cancelled_by is distinct from 'no_confirm' and (b.no_show_at is not null or b.cancelled_by='no_reply' or (b.cancelled_at is not null and coalesce(b.cancelled_by,'') not in ('expired','provider','provider_waived') and b.scheduled_at-b.cancelled_at<interval '1 hour')));
 select pg_temp.setb('11 minutes'); update bookings set needs_confirm=false where id=(select id from x);
