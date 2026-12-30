@@ -572,7 +572,7 @@ PAGES = {
  "desc": "massa thu thập dữ liệu cá nhân nào, để làm gì, chia sẻ với ai, dùng bên xử lý nào, lưu bao lâu và bạn có quyền gì.",
  "blocks": [
   {"type": "section",
-   "kicker": "Hiệu lực 14/08/2026 · sửa đổi 06/09/2026 · phiên bản 1.1",
+   "kicker": "Hiệu lực 14/08/2026 · sửa đổi 30/12/2026 · phiên bản 1.1",
    "h2": "Chính sách quyền riêng tư",
    "body": ["Đây là bản dịch để tham khảo. Bản tiếng Hàn là bản có hiệu lực pháp lý.",
             "massa (\"công ty\") là nền tảng trung gian đặt lịch tại nhà, kết nối khách hàng ở Việt Nam với nhà cung cấp massage và làm đẹp. Chúng tôi xử lý dữ liệu cá nhân như sau."],
@@ -584,7 +584,7 @@ PAGES = {
       ("4. Bên xử lý dữ liệu", "The Constant Company, LLC (Vultr) — máy chủ, cơ sở dữ liệu, xác thực và lưu trữ tệp, khu vực Seoul, Hàn Quốc. Vercel Inc. — phân phối tài nguyên web mà ứng dụng Android tải về, Hoa Kỳ. Resend — gửi email giao dịch như đặt lại mật khẩu. Cloudflare, Inc. — tên miền và chuyển tiếp email. Google LLC — chuyển đổi đồng phục bằng AI cho ảnh hồ sơ (Gemini), Hoa Kỳ."),
       ("5. Lưu trữ và hủy", "Dữ liệu tài khoản được giữ đến khi bạn xóa tài khoản và hủy ngay sau đó. Để ngăn lạm dụng, nếu bạn có hủy sát giờ hoặc không đến trong 30 ngày gần nhất, chỉ số lần, thời điểm và mã nhận dạng đăng ký đã băm (không đọc được) được giữ 30 ngày sau khi xóa tài khoản rồi hủy. Hồ sơ đặt lịch, thanh toán và đối soát được giữ trong thời hạn luật định (thường 5 năm). Hồ sơ báo cáo và tranh chấp giữ 3 năm kể từ ngày xử lý xong; giấy tờ nhân thân của nhà cung cấp giữ 1 năm kể từ ngày kết thúc hợp đồng."),
       ("6. Quyền của bạn", "Bạn có thể xem, sửa dữ liệu, rút lại đồng ý và xóa tài khoản bất cứ lúc nào. Sửa ở Tài khoản → Thông tin cá nhân; xóa ở Tài khoản → Xóa tài khoản. Đồng ý nhận tiếp thị có thể rút ở Tài khoản → Điều khoản và quyền riêng tư, không ảnh hưởng đến việc sử dụng dịch vụ."),
-      ("7. Vị trí", "Quyền vị trí chỉ dùng cho tìm kiếm \"gần tôi\" và hướng dẫn đến nơi, và chỉ khi bạn cho phép. Tọa độ thu được sẽ hủy ngay sau khi ghép xong và không được tích lũy. Bạn có thể tắt quyền trong cài đặt máy và vẫn đặt lịch bằng cách nhập địa chỉ."),
+      ("7. Vị trí", "Quyền vị trí chỉ dùng cho tìm kiếm \"gần tôi\" và hướng dẫn đến nơi, và chỉ khi bạn cho phép. Khi kỹ thuật viên bấm Xuất phát, vị trí của họ được hiển thị cho khách của lịch hẹn đó trong lúc ứng dụng đang mở cho đến khi tới nơi, và được xóa khi đến nơi hoặc khi lịch hẹn bị hủy. Các tọa độ khác thu được sẽ hủy ngay sau khi ghép xong và không được tích lũy. Bạn có thể tắt quyền trong cài đặt máy và vẫn đặt lịch bằng cách nhập địa chỉ."),
       ("8. Trẻ em", "Dịch vụ dành cho người từ 18 tuổi trở lên. Chúng tôi không cố ý thu thập dữ liệu của trẻ em."),
       ("9. Biện pháp an toàn", "Mọi lưu lượng được mã hóa qua HTTPS và mật khẩu được lưu ở dạng không thể giải ngược. Cơ sở dữ liệu áp dụng kiểm soát truy cập theo hàng (RLS) nên chỉ chủ sở hữu hoặc người phụ trách có quyền mới xem được."),
       ("10. Liên hệ", f'Liên hệ người phụ trách bảo vệ dữ liệu tại <a href="mailto:{SUPPORT}">{SUPPORT}</a>, hoặc qua Tài khoản → Trung tâm an toàn trong ứng dụng.'),

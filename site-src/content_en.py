@@ -570,7 +570,7 @@ PAGES = {
  "desc": "What personal data massa collects, why, who it is shared with, which processors we use, how long it is kept and what rights you have.",
  "blocks": [
   {"type": "section",
-   "kicker": "Effective 14 August 2026 · revised 6 September 2026 · version 1.1",
+   "kicker": "Effective 14 August 2026 · revised 30 December 2026 · version 1.1",
    "h2": "Privacy policy",
    "body": ["This is a translation provided for convenience. The Korean version is the binding text.",
             "massa (\"the company\") is a home-visit booking platform connecting customers in Vietnam with massage and beauty providers. We handle personal data as set out below."],
@@ -582,7 +582,7 @@ PAGES = {
       ("4. Processors", "The Constant Company, LLC (Vultr) — server hosting, database, authentication and file storage, Seoul region, Republic of Korea. Vercel Inc. — delivery of the web assets loaded by the Android app, United States. Resend — transactional email such as password resets. Cloudflare, Inc. — domain and email forwarding. Google LLC — AI uniform rendering of profile photos (Gemini), United States."),
       ("5. Retention", "Account data is kept until you delete your account and destroyed immediately after. To prevent abuse, if you had late cancellations or no-shows in the last 30 days, only their count and time and a hashed (unreadable) sign-up identifier are kept for 30 days after deletion, then destroyed. Booking, payment and settlement records are kept for the statutory period (usually 5 years). Report and dispute records are kept 3 years from resolution; provider identity documents 1 year from the end of the contract."),
       ("6. Your rights", "You may view and correct your data, withdraw consent and delete your account at any time. Edit under Account → Personal information; delete under Account → Delete account. Marketing consent can be withdrawn under Account → Terms and privacy, with no effect on your use of the service."),
-      ("7. Location", "Location permission is used only for \"near me\" search and visit guidance, and only when you grant it. Collected coordinates are discarded once matching is done and are not accumulated. You can revoke the permission in device settings and still book by entering an address."),
+      ("7. Location", "Location permission is used only for \"near me\" search and visit guidance, and only when you grant it. When a therapist taps Depart, their location is shown to the customer of that booking while the app is open until arrival, and it is deleted on arrival or if the booking is cancelled. Other collected coordinates are discarded once matching is done and are not accumulated. You can revoke the permission in device settings and still book by entering an address."),
       ("8. Children", "The service is for those aged 18 and over. We do not knowingly collect data from children."),
       ("9. Security", "All traffic is encrypted over HTTPS and passwords are stored in a form that cannot be reversed. The database enforces row-level security so records are visible only to their owner or an authorised reviewer."),
       ("10. Contact", f'Write to our data protection contact at <a href="mailto:{SUPPORT}">{SUPPORT}</a>, or use Account → Safety centre in the app.'),
