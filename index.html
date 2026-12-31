@@ -1457,7 +1457,7 @@ const SUPPORT_EMAIL = 'support@massaviet.com';
 
 const TYPE_KO = { aroma: '아로마', swedish: '스웨디시', thai: '타이', deep_tissue: '딥티슈',
   hot_stone: '핫 스톤', foot: '발·다리', head: '머리', back: '등', neck_shoulder: '목·어깨',
-  sports: '스포츠', cupping: '오일+부항', no_oil: '오일 없이',
+  sports: '스포츠', cupping: '오일+부항', no_oil: '오일 없이', ear: '귀 청소',
   nail: '네일', wax: '왁싱', exfoliation: '각질 제거' };
 // 코스 화면에 그릴 순서와 설명. DB 에 그 종류의 서비스가 없으면 카드도 안 그린다.
 const MASSAGE_MENU = [
@@ -1472,6 +1472,7 @@ const MASSAGE_MENU = [
   ['sports',        '스포츠 마사지',  '운동 뒤 회복 · 강한 압', ''],
   ['cupping',       '오일 마사지 + 부항', '오일 마사지에 부항을 더합니다', ''],
   ['no_oil',        '오일 없는 마사지',   '옷 위로 · 오일이 부담스러운 분', ''],
+  ['ear',           '귀 청소',        '귀 안을 깨끗하고 개운하게', ''],
 ];
 // 예약 상태 표시: 요청 → 수락 → 이동 중·진행 중 → 완료(마사지사) / 자동 완료 (2026-12-06 사용자 결정)
 // '요청'·'수락'은 사전(DICT)에 버튼 뜻(보내기·받기)으로 이미 있어서, 여기서 언어별 문구를 바로 고른다. 순서 ko·vi·en·zh·ja
@@ -2135,7 +2136,9 @@ function currentService() {
   if (BEAUTY_KEYS[SEL.serviceType]) return beautyList()[0] || null;
   // 시간이 정확히 맞는 것만 쓴다. 예전에는 없으면 아무거나 잡아서
   // 120분을 고른 손님이 60분 가격으로 예약되는 일이 생겼다.
-  return CACHE.services.find(s => s.massage_type === SEL.serviceType && s.duration_min === SEL.duration) || null;
+  // 시간이 하나뿐인 종류(귀 청소 40분)는 고른 칩과 관계없이 그 코스다. 여러 개인 종류는 지금처럼 정확히 맞는 것만.
+  const same = CACHE.services.filter(s => s.massage_type === SEL.serviceType);
+  return same.find(s => s.duration_min === SEL.duration) || (same.length === 1 ? same[0] : null);
 }
 
 // selectedDayNum 은 지웠다 — 화면 글자에서 날짜를 긁어내던 함수다.
@@ -3082,7 +3085,9 @@ function renderMenu() {
 
   const rows = MASSAGE_MENU
     .map(([k, ko, desc, badge]) => {
-      const svc = (CACHE.services || []).find(s => s.massage_type === k && s.duration_min === SEL.duration);
+      const same = (CACHE.services || []).filter(s => s.massage_type === k);
+      // 시간이 하나뿐인 코스(귀 청소 40분)는 60·90·120 칩과 관계없이 보여 준다
+      const svc = same.find(s => s.duration_min === SEL.duration) || (same.length === 1 ? same[0] : null);
       return svc ? { k, ko, desc, badge, svc } : null;
     })
     .filter(Boolean);   // 그 시간대 상품이 없으면 아예 안 보여 준다 (엉뚱한 가격으로 잡히는 걸 막는다)
@@ -3099,7 +3104,7 @@ function renderMenu() {
       + '<div class="d">' + r.desc + '</div>'
       + '<div class="p">' + px.toLocaleString() + '₫ '
       + '<span class="wonhint" style="color:var(--muted);font-weight:normal">(<span>약</span> ' + won + '<span>원</span>)</span>'
-      + ' · ' + SEL.duration + '<span>분</span></div></div>';
+      + ' · ' + r.svc.duration_min + '<span>분</span></div></div>';
   }).join('');
 
   box.querySelectorAll('.card').forEach(c => c.onclick = () => {
@@ -3950,7 +3955,7 @@ window.applyApType = function (t) {
 setTimeout(() => { try { applyApType('freelancer'); } catch (e) {} }, 0);
 
 // 등록 신청: 제공 서비스 선택(버튼 → 시트, 복수)
-const AP_SVCS = [['aroma','아로마'],['swedish','스웨디시'],['thai','타이'],['deep_tissue','딥티슈'],['nail','네일'],['wax','왁싱'],['exfoliation','각질 제거']];
+const AP_SVCS = [['aroma','아로마'],['swedish','스웨디시'],['thai','타이'],['deep_tissue','딥티슈'],['hot_stone','핫 스톤'],['ear','귀 청소'],['nail','네일'],['wax','왁싱'],['exfoliation','각질 제거']];
 let AP_SVC_SEL = new Set();
 function syncApSvcChip() { const chip = document.getElementById('apSvcChip'); if (!chip) return; const names = AP_SVCS.filter(s => AP_SVC_SEL.has(s[0])).map(s => TYPE_KO[s[0]] || s[1]); chip.dataset.ko = names.length ? names.join(', ') : '서비스 선택 ▾'; chip.textContent = (names.length ? names.join(', ') : '서비스 선택') + ' ▾'; chip.classList.toggle('sel', names.length > 0); }
 window.openApSvcSheet = function () {
@@ -4162,7 +4167,7 @@ async function submitApplication() {
   const photos = [0, 1, 2, 3, 4].map(i => document.getElementById('apPhoto' + i).dataset.url || '').filter(Boolean);
   const gv = id => (document.getElementById(id).value || '').trim();
   const gf = id => (document.getElementById(id).dataset.url || null);
-  const MASS = ['aroma','swedish','thai','deep_tissue'], BEAUTY = ['nail','wax','exfoliation'];
+  const MASS = ['aroma','swedish','thai','deep_tissue','hot_stone','ear'], BEAUTY = ['nail','wax','exfoliation'];
   const kyc0 = { applicant_id: SESSION.user.id, reg_type: isShop ? 'shop' : 'freelancer',
     contact: gv('apContact') || null, bank_name: gv('apBank') || null, bank_account: gv('apAccount') || null,
     id_front_url: gf('apIdFront'), id_back_url: gf('apIdBack'),
@@ -4777,6 +4782,8 @@ const DICT = {
   '스포츠': ['Thể thao', 'Sports', '运动', 'スポーツ'],
   '오일+부항': ['Dầu + giác hơi', 'Oil + cupping', '精油+拔罐', 'オイル＋カッピング'],
   '오일 없이': ['Không dầu', 'No oil', '无油', 'オイルなし'],
+  '귀 청소': ['Lấy ráy tai', 'Ear cleaning', '采耳', '耳かき'],
+  '귀 안을 깨끗하고 개운하게': ['Làm sạch tai nhẹ nhàng, dễ chịu.', 'Gentle, refreshing ear cleaning.', '轻柔清洁耳道，清爽舒适。', '耳の中をすっきり清潔に。'],
   '따뜻한 돌로 뭉친 근육을 풀어 줍니다': ['Đá nóng làm tan cơ căng cứng.', 'Warm stones release tight muscles.', '用温热的石头放松紧绷的肌肉。', '温めた石で凝った筋肉をほぐします。'],
   '오래 서 있었거나 많이 걸은 날': ['Cho ngày đứng lâu hoặc đi bộ nhiều.', 'For days spent on your feet.', '适合久站或走了很多路的日子。', '長時間立った日、たくさん歩いた日に。'],
   '두피와 목까지 · 눈이 피로한 날': ['Cả da đầu và cổ · cho ngày mỏi mắt.', 'Scalp and neck · for tired eyes.', '包含头皮与颈部 · 眼睛疲劳时。', '頭皮と首まで · 目が疲れた日に。'],
