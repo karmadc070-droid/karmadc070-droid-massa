@@ -5437,6 +5437,7 @@ vi:
 - [x] 받은 신청 화면의 내 카드와 신청 화면에 '내 프로필 수정' — 사진(최대 5장 추가·삭제), 활동명, 소개, 제공 서비스, 지역, 연락처 → verify: 가짜 데이터 브라우저 시험(사진 5장 제한, 바뀐 항목만 저장, 베트남어 화면에 한글 0, 페이지 오류 0)
 - [x] 서버: guard_provider_write 에 specialties·city_code·ward_codes 허용, 서비스 0개·목록 밖 값·사진 6장 차단(sql/provider_self_edit.sql) → verify: ROLLBACK 시험(남의 프로필·인증 배지 수정 차단)
 - [x] 웹 배포 md5 일치(백업 /root/massa-app-index.bak-20270102.html)
-- [ ] iOS 1.0.30 빌드 → 심사 제출(1.0.29 는 제출하지 않고 대체)
+- [x] iOS 1.0.30(77) Codemagic 빌드·TestFlight 업로드 성공(1/2)
+- [ ] iOS 1.0.30 심사 제출(1.0.29 는 제출하지 않고 대체, App Store Connect 로그인 대기)
 - [ ] 안드로이드 새 빌드 → Play 제출
 - [ ] 실제 마사지사 계정으로 사진 추가 확인
