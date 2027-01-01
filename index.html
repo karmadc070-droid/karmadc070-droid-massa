@@ -1464,6 +1464,7 @@ const MASSAGE_MENU = [
   ['aroma',         '아로마테라피',   '아로마 오일로 심신 이완 · 향 선택 가능', '인기'],
   ['swedish',       '스웨디시',       '부드러운 압의 전신 순환 관리', ''],
   ['thai',          '타이 마사지',    '스트레칭 중심 · 오일 없이 진행', ''],
+  ['deep_tissue',   '딥티슈',         '깊은 근육까지 강한 압으로 풀어 줍니다', ''],
   ['hot_stone',     '핫 스톤 마사지', '따뜻한 돌로 뭉친 근육을 풀어 줍니다', ''],
   ['foot',          '발·다리 마사지', '오래 서 있었거나 많이 걸은 날', ''],
   ['head',          '머리 마사지',    '두피와 목까지 · 눈이 피로한 날', ''],
@@ -1807,7 +1808,7 @@ function providerCard(p, idx, viewOnly) {
   const spec = (p.specialties || []).map(s => '<span>' + (TYPE_KO[s] || s) + '</span>').join('·');
   const langs = (p.languages || []).includes('ko') ? ' · <span>한국어 가능</span>' : (p.languages || []).includes('en') ? ' · <span>영어 가능</span>' : '';
   return `<div class="tcard"><div class="tphoto" data-prof="${p.id}" style="cursor:pointer">${avatarImg(photo)}${tag}<span class="card-fav" data-pid="${p.id}" onclick="event.stopPropagation();toggleFavorite('${p.id}',this)">${(CACHE.favorites && CACHE.favorites.has(p.id)) ? '♥' : '♡'}</span></div><div class="tinfo">
-    <div class="trow1"><span class="tname" data-prof="${p.id}" style="cursor:pointer">${p.display_name}${p.is_verified ? '<span class="badge">✓</span>' : ''}${p.credential_verified ? '<span class="badge" style="background:#2E8B8B">★</span>' : ''}</span><span class="tstart">예약 가능</span></div>
+    <div class="trow1"><span class="tname" data-prof="${p.id}" style="cursor:pointer">${p.display_name}${p.is_verified ? '<span class="badge">✓</span>' : ''}${p.credential_verified ? '<span class="badge" style="background:#2E8B8B">★</span>' : ''}</span>${viewOnly ? '' : '<span class="tstart">예약 가능</span>'}</div>
     <div class="tstars">${Number(p.review_count) > 0 ? `★ ${Number(p.rating).toFixed(1)} <span>(${p.review_count} <span>리뷰</span>)</span>` : '<span>아직 후기 없음</span>'}</div>
     <div class="tdesc">${spec}${langs}${p.base_district ? ' · <span>' + p.base_district + '</span> <span>권역</span>' : ''}</div>
     <div class="trow2"><span class="tdist" data-pid="${p.id}">${distText(p)}</span>${viewOnly
@@ -3998,25 +3999,17 @@ async function loadApplyStatus() {
     // 예전에는 승인되면 이 문구만 뜨고 신분증·계좌를 넣을 곳이 아예 없었다.
     return '<div class="notice" style="border-color:#3E7C4F;color:#1E6B45">✅ <b>' + p.display_name + '</b> — 승인 완료. 고객 목록에 노출됩니다.'
       + '<div style="margin-top:8px;color:var(--muted);font-size:12.5px">신분증·계좌가 비어 있으면 정산을 받을 수 없습니다. 아래 내용을 채우고 저장해 주세요.</div>'
-      + '<div style="margin-top:8px"><button class="chip sel" onclick="updateApproved(\'' + p.id + '\')">내 정보·서류 저장</button></div></div>';
+      + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="chip sel" onclick="editMyProfile(\'' + p.id + '\')">내 프로필 수정</button><button class="chip" onclick="updateApproved(\'' + p.id + '\')">서류·계좌 저장</button></div></div>';
   }).join('');
 }
 
-// 승인 상태를 유지한 채 정보·서류만 갱신한다. 심사로 되돌리지 않는다.
+// 승인 상태를 유지한 채 서류·계좌만 갱신한다. 심사로 되돌리지 않는다.
 // 되돌리면 고객 목록에서 사라져 영업을 못 하게 된다.
+// 사진·소개 같은 프로필은 editMyProfile 에서 고친다. 여기서 같이 저장하면 빈 신청서의 사진이 기존 사진을 통째로 덮는다.
 window.updateApproved = async function (providerId) {
   if (!SESSION) { openAuth(); return; }
   const gv = id => (document.getElementById(id).value || '').trim();
   const gf = id => (document.getElementById(id).dataset.url || null);
-  const photos = [0, 1, 2, 3, 4].map(i => document.getElementById('apPhoto' + i).dataset.url || '').filter(Boolean);
-
-  const patch = {};
-  const name = gv('apName'); if (name) patch.display_name = name;
-  if (photos.length) { patch.photo_url = photos[0]; patch.photo_urls = photos; }
-  const bio = gv('apBio');     if (bio)  patch.bio = bio;
-  const city = gv('apCity');
-  if (city) { patch.city_code = city; patch.ward_codes = [...AP_WARDS]; }
-  const tel = gv('apContact'); if (tel)  patch.phone = tel;
 
   const kyc = {};
   if (gv('apContact')) kyc.contact = gv('apContact');
@@ -4027,21 +4020,13 @@ window.updateApproved = async function (providerId) {
   if (gf('apLicense')) kyc.business_license_url = gf('apLicense');
   if (gf('apCert'))    kyc.cert_url = gf('apCert');
 
-  if (!Object.keys(patch).length && !Object.keys(kyc).length) {
-    alert('바꿀 내용을 입력한 뒤 눌러 주세요.'); return;
-  }
-  if (Object.keys(patch).length) {
-    const { error } = await sb.from('providers').update(patch).eq('id', providerId);
-    if (error) { alert('저장 실패: ' + error.message); return; }
-  }
-  if (Object.keys(kyc).length) {
-    // 신청 당시 행이 없을 수도 있다 (예전 신청). 없으면 만든다.
-    const { data: ex } = await sb.from('provider_kyc').select('provider_id').eq('provider_id', providerId).maybeSingle();
-    const { error: e2 } = ex
-      ? await sb.from('provider_kyc').update(kyc).eq('provider_id', providerId)
-      : await sb.from('provider_kyc').insert({ ...kyc, provider_id: providerId, applicant_id: SESSION.user.id });
-    if (e2) { alert('서류 저장 실패: ' + e2.message); return; }
-  }
+  if (!Object.keys(kyc).length) { alert('바꿀 내용을 입력한 뒤 눌러 주세요.'); return; }
+  // 신청 당시 행이 없을 수도 있다 (예전 신청). 없으면 만든다.
+  const { data: ex } = await sb.from('provider_kyc').select('provider_id').eq('provider_id', providerId).maybeSingle();
+  const { error: e2 } = ex
+    ? await sb.from('provider_kyc').update(kyc).eq('provider_id', providerId)
+    : await sb.from('provider_kyc').insert({ ...kyc, provider_id: providerId, applicant_id: SESSION.user.id });
+  if (e2) { alert('서류 저장 실패: ' + e2.message); return; }
   alert('저장했습니다. 관리자가 확인합니다.');
   loadApplyStatus();
 };
@@ -5199,6 +5184,22 @@ const DICT = {
   '친구 초대 보상 100,000동 쿠폰이 도착했어요': ['Bạn nhận được phiếu giảm 100.000đ nhờ mời bạn bè', 'Your 100,000₫ invite reward coupon has arrived', '邀请奖励100,000越南盾优惠券已到账', '友達招待の100,000ドンクーポンが届きました'],
   '친구 초대 보상 100,000동이 적립됐어요': ['Đã tích lũy 100.000đ thưởng mời bạn', '100,000₫ invite reward earned', '已累积邀请奖励100,000越南盾', '友達招待の報酬100,000ドンを積み立てました'],
   '친구 초대 보상 100,000₫': ['Thưởng mời bạn 100.000₫', 'Invite reward 100,000₫', '邀请奖励 100,000₫', '友達招待特典 100,000₫'],
+  // ── 내 프로필 수정 (2027-01-01) ──
+  '수정': ['Sửa', 'Edit', '修改', '編集'],
+  '내 프로필 수정': ['Sửa hồ sơ của tôi', 'Edit my profile', '修改我的资料', 'プロフィールを編集'],
+  '서류·계좌 저장': ['Lưu giấy tờ & tài khoản', 'Save documents & account', '保存证件与账户', '書類・口座を保存'],
+  '내 프로필 (사진·소개·서비스·지역)': ['Hồ sơ của tôi (ảnh, giới thiệu, dịch vụ, khu vực)', 'My profile (photos, intro, services, area)', '我的资料（照片、介绍、服务、区域）', 'プロフィール（写真・紹介・サービス・エリア）'],
+  '사진 (최대 5장)': ['Ảnh (tối đa 5)', 'Photos (up to 5)', '照片（最多5张）', '写真（最大5枚）'],
+  '사진 추가': ['Thêm ảnh', 'Add photo', '添加照片', '写真を追加'],
+  '사진 올리는 중…': ['Đang tải ảnh lên…', 'Uploading photos…', '正在上传照片…', '写真をアップロード中…'],
+  '첫 번째 대표 사진은 운영팀이 다듬은 사진이라 여기서 바꿀 수 없습니다.': ['Ảnh đại diện đầu tiên do đội ngũ massa chỉnh sửa nên không đổi được ở đây.', 'The first main photo is prepared by the massa team and cannot be changed here.', '第一张主图由massa团队制作，无法在此更改。', '1枚目のメイン写真は運営チームが仕上げたもので、ここでは変更できません。'],
+  '불러오지 못했습니다.': ['Không tải được.', 'Could not load.', '加载失败。', '読み込めませんでした。'],
+  '삭제': ['Xóa', 'Delete', '删除', '削除'],
+  '활동명': ['Tên hoạt động', 'Display name', '艺名', '活動名'],
+  '활동명을 적어 주세요.': ['Vui lòng nhập tên hoạt động.', 'Please enter your display name.', '请填写艺名。', '活動名を入力してください。'],
+  '제공 서비스를 하나 이상 골라 주세요.': ['Vui lòng chọn ít nhất một dịch vụ.', 'Please choose at least one service.', '请至少选择一项服务。', 'サービスを1つ以上選んでください。'],
+  '저장했습니다. 손님 화면에 바로 반영됩니다.': ['Đã lưu. Khách sẽ thấy thay đổi ngay.', 'Saved. Customers will see it right away.', '已保存，客人会立即看到更新。', '保存しました。お客様の画面にすぐ反映されます。'],
+  '깊은 근육까지 강한 압으로 풀어 줍니다': ['Lực mạnh, tác động sâu vào cơ', 'Firm pressure that reaches deep muscles', '用较强力度放松深层肌肉', '強めの圧で深い筋肉までほぐします'],
 };
 function trOne(ko, lang) {
   if (lang === 'ko') return ko;
@@ -5753,6 +5754,11 @@ async function loadIncoming() {
     + '<span style="font-size:13px;color:var(--muted)">⏰ ' + rEsc(T('자동 출퇴근')) + ' '
     + '<b id="adTxt_' + p.id + '" style="color:var(--ink,#1a1a1a)">' + autoDutyText(p) + '</b></span>'
     + '<button class="chip" onclick="editAutoDuty(\'' + p.id + '\')">' + rEsc(T('바꾸기')) + '</button></div>'
+    // 내 프로필 — 등록한 뒤 사진·소개·서비스·지역을 고칠 데가 없었다 (2027-01-01)
+    + '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;'
+    + 'padding-top:10px;border-top:1px solid var(--line,#E7E2DA)">'
+    + '<span style="font-size:13px;color:var(--muted)">👤 ' + rEsc(T('내 프로필 (사진·소개·서비스·지역)')) + '</span>'
+    + '<button class="chip" style="flex:0 0 auto" onclick="editMyProfile(\'' + p.id + '\')">' + rEsc(T('수정')) + '</button></div>'
     + '</div>').join('') + tourBtnHtml();
   const { data, error } = await sb.from('bookings')
     .select('*, services(name, duration_min)')
@@ -6224,6 +6230,114 @@ window.editAutoDuty = async function (pid) {
     const txt = document.getElementById('adTxt_' + pid);
     if (txt) txt.innerHTML = autoDutyText(Object.assign({}, p, row));
     ov.style.display = 'none';
+  };
+};
+
+// ── 내 프로필 수정 (2027-01-01) ─────────────────────────
+// 등록할 때 사진을 1~2장만 넣은 마사지사가 나중에 더 넣을 데가 없었다. 지금 값을 채워 보여 주고 바뀐 것만 저장한다.
+// 대표 사진(첫 장)은 운영팀이 유니폼으로 다듬은 사진이라 여기서 지우거나 바꾸지 못한다.
+const PF_MAX = 5;
+window.editMyProfile = async function (pid) {
+  if (!SESSION) { openAuth(); return; }
+  const { data: p, error } = await sb.from('providers')
+    .select('id, kind, display_name, photo_url, photo_urls, bio, phone, service_area, specialties, city_code, ward_codes').eq('id', pid).single();
+  if (error) { alert(T('불러오지 못했습니다.') + ' ' + error.message); return; }
+  if (!REG.cities.length) await loadRegions();
+
+  const main = p.photo_url || (p.photo_urls || [])[0];
+  const first = [main].concat((p.photo_urls || []).filter(u => u !== main)).filter(Boolean);
+  let photos = first.slice();
+  const svc = new Set(p.specialties || []), wards = new Set(p.ward_codes || []);
+  const beauty = ['nail', 'wax', 'exfoliation'];
+  const pool = AP_SVCS.filter(s => (p.kind === 'therapist') === beauty.includes(s[0]));
+
+  let ov = document.getElementById('pfOv');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'pfOv';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:230;background:rgba(20,25,28,.5);'
+      + 'display:flex;align-items:flex-end;justify-content:center';
+    document.body.appendChild(ov);
+  }
+  const lab = t => '<div class="label">' + rEsc(T(t)) + '</div>';
+  ov.innerHTML = '<div class="svc-sheet" style="max-height:88vh"><div class="svc-grip"></div>'
+    + '<div class="svc-title" style="display:flex;align-items:center;justify-content:space-between"><span>' + rEsc(T('내 프로필 수정')) + '</span>'
+    + '<button class="chip" id="pfClose">' + rEsc(T('닫기')) + '</button></div>'
+    + lab('사진 (최대 5장)') + '<div id="pfGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>'
+    + '<input type="file" id="pfFile" accept="image/*" multiple style="display:none">'
+    + '<div class="hint" style="margin:6px 2px 0">' + rEsc(T('첫 번째 대표 사진은 운영팀이 다듬은 사진이라 여기서 바꿀 수 없습니다.')) + '</div>'
+    + lab('활동명') + '<input class="tx" id="pfName" type="text" maxlength="40">'
+    + lab('소개') + '<textarea id="pfBio" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;color:var(--text);resize:vertical"></textarea>'
+    + lab('제공 서비스') + '<div class="chips" id="pfSvc">'
+    + pool.map(s => '<div class="fchip' + (svc.has(s[0]) ? ' sel' : '') + '" data-v="' + s[0] + '">' + rEsc(T(TYPE_KO[s[0]] || s[1])) + '</div>').join('') + '</div>'
+    + lab('활동 지역') + '<select class="tx" id="pfCity"><option value="">' + rEsc(T('성·시 선택')) + '</option>'
+    + REG.cities.map(c => '<option value="' + c.code + '"' + (c.code === p.city_code ? ' selected' : '') + '>' + rEsc(regName(c.code)) + '</option>').join('') + '</select>'
+    + '<div class="chips" id="pfWards" style="margin-top:6px"></div>'
+    + '<input class="tx" id="pfArea" type="text" maxlength="200" placeholder="Quận 7, Phú Mỹ Hưng" style="margin-top:6px">'
+    + lab('연락처') + '<input class="tx" id="pfPhone" type="tel" maxlength="30">'
+    + '<button class="chip sel" id="pfSave" style="width:100%;padding:13px;margin-top:14px">' + rEsc(T('저장')) + '</button></div>';
+  ov.style.display = 'flex';
+  const $ = id => ov.querySelector('#' + id);
+  $('pfName').value = p.display_name || ''; $('pfBio').value = p.bio || '';
+  $('pfArea').value = p.service_area || ''; $('pfPhone').value = p.phone || '';
+  // 바깥을 눌러도 닫지 않는다. 적던 내용이 통째로 날아간다
+  $('pfClose').onclick = () => { ov.style.display = 'none'; };
+
+  const drawPhotos = () => {
+    $('pfGrid').innerHTML = photos.map((u, i) => '<div class="photoslot' + (i ? '' : ' primary') + '">'
+      + '<span class="num">' + (i ? i + 1 : rEsc(T('대표 사진'))) + '</span><img style="display:block" src="' + rEsc(thumb(u, 300)) + '">'
+      + (i ? '<button data-del="' + i + '" aria-label="' + rEsc(T('삭제')) + '" style="position:absolute;top:0;right:0;z-index:3;width:44px;height:44px;border:0;background:none;padding:0">'
+        + '<span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff">✕</span></button>' : '') + '</div>').join('')
+      + (photos.length < PF_MAX ? '<div class="photoslot" id="pfAdd" style="cursor:pointer"><div class="ph">＋<br>' + rEsc(T('사진 추가')) + '</div></div>' : '');
+    ov.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.del, 1); drawPhotos(); });
+    const add = $('pfAdd'); if (add) add.onclick = () => $('pfFile').click();
+  };
+  const drawWards = () => {
+    $('pfWards').innerHTML = (REG.wardsOf[$('pfCity').value] || []).map(w =>
+      '<div class="fchip' + (wards.has(w.code) ? ' sel' : '') + '" data-v="' + w.code + '">' + rEsc(regName(w.code)) + '</div>').join('');
+  };
+  const pick = (box, set) => { box.onclick = e => {
+    const c = e.target.closest('[data-v]'); if (!c) return;
+    c.classList.toggle('sel'); if (!set.delete(c.dataset.v)) set.add(c.dataset.v);
+  }; };
+  pick($('pfSvc'), svc); pick($('pfWards'), wards);
+  $('pfCity').onchange = () => { wards.clear(); drawWards(); };
+  drawPhotos(); drawWards();
+
+  const save = $('pfSave');
+  $('pfFile').onchange = async () => {
+    const files = [...$('pfFile').files].slice(0, PF_MAX - photos.length);
+    save.disabled = true; save.textContent = T('사진 올리는 중…');
+    for (const f of files) {
+      const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const path = SESSION.user.id + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.' + ext;
+      const { error: ue } = await sb.storage.from('provider-photos').upload(path, f, { upsert: false, contentType: f.type || undefined });
+      if (ue) { alert(T('업로드 실패:') + ' ' + ue.message); break; }
+      photos.push(sb.storage.from('provider-photos').getPublicUrl(path).data.publicUrl);
+      drawPhotos();
+    }
+    $('pfFile').value = ''; save.disabled = false; save.textContent = T('저장');
+  };
+
+  save.onclick = async () => {
+    const v = id => $(id).value.trim();
+    if (!v('pfName')) { alert(T('활동명을 적어 주세요.')); return; }
+    if (!svc.size) { alert(T('제공 서비스를 하나 이상 골라 주세요.')); return; }
+    const row = { display_name: v('pfName'), bio: v('pfBio') || null, phone: v('pfPhone') || null,
+      service_area: v('pfArea') || null, specialties: [...svc], city_code: v('pfCity') || null, ward_codes: [...wards], photo_urls: photos };
+    const was = Object.assign({}, p, { specialties: p.specialties || [], ward_codes: p.ward_codes || [], photo_urls: first });
+    const patch = {};
+    Object.keys(row).forEach(k => { if (JSON.stringify(row[k]) !== JSON.stringify(was[k] === undefined || was[k] === '' ? null : was[k])) patch[k] = row[k]; });
+    if (!Object.keys(patch).length) { ov.style.display = 'none'; return; }
+    save.disabled = true;
+    const { error: e2 } = await sb.from('providers').update(patch).eq('id', pid);
+    save.disabled = false;
+    if (e2) { alert(T('바꾸지 못했습니다.') + ' ' + e2.message); return; }
+    const c = (CACHE.providers || []).find(x => x.id === pid);
+    if (c) Object.assign(c, patch);
+    MY_PROV = null;
+    ov.style.display = 'none';
+    alert(T('저장했습니다. 손님 화면에 바로 반영됩니다.'));
+    if (document.getElementById('myBookings').classList.contains('on')) loadIncoming();
   };
 };
 
