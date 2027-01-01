@@ -5439,5 +5439,5 @@ vi:
 - [x] 웹 배포 md5 일치(백업 /root/massa-app-index.bak-20270102.html)
 - [x] iOS 1.0.30(77) Codemagic 빌드·TestFlight 업로드 성공(1/2)
 - [ ] iOS 1.0.30 심사 제출(1.0.29 는 제출하지 않고 대체, App Store Connect 로그인 대기)
-- [ ] 안드로이드 새 빌드 → Play 제출
+- [x] 안드로이드 1.1.118(118) 정식 트랙 제출(1/2, API completed) → verify: 1.1.117 과 파일 비교에서 화면(index.html)과 버전만 다름, 서명 같음, 출시 노트 ko·en·vi
 - [ ] 실제 마사지사 계정으로 사진 추가 확인
