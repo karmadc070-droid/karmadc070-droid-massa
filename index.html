@@ -2827,7 +2827,7 @@ function askContactIfMissing() {
     const need = !P.full_name || !P.phone || !P.gender || !P.nationality;
     if (!need) return resolve(true);
     const top = ['베트남', '한국'];
-    const ctry = COUNTRIES.slice().sort((a, b) => {
+    const ctry = ctryChoices().sort((a, b) => {
       const ia = top.indexOf(a[1]), ib = top.indexOf(b[1]);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
@@ -3166,7 +3166,7 @@ async function loadMyBookings() {
     const payTxt = b.is_paid ? ' · <b style="color:#1E6B45">결제완료</b>' : ' (후불)';
     return `<div class="card" style="cursor:default">
       <div class="trow1"><span class="t">${b.services?.name || '서비스'}</span><span style="color:${stColor};font-weight:bold;font-size:12px"><span>${stLabel(b)}</span></span></div>
-      <div class="d">${b.providers?.display_name || '미배정'} · ${new Date(b.scheduled_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+      <div class="d">${b.providers?.display_name || '미배정'} · ${new Date(b.scheduled_at).toLocaleString(LANG, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
       <div class="d">${b.hotel_name || ''} ${b.room_number || ''} · ${b.amount_vnd.toLocaleString()}₫${payTxt}</div>
       ${waitsConfirm(b) ? `<div class="d" style="color:#E5484D;font-weight:700">⏰ ${confirmLeftText(b)}</div>` : ''}
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
@@ -3304,7 +3304,7 @@ async function loadMyDash() {
          <div class="w">다음 예약</div>
          <div class="t">${dshEsc(next.services?.name || '서비스')}</div>
          <div class="d">${dshEsc(next.providers?.display_name || '담당 미배정')} ·
-           ${new Date(next.scheduled_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+           ${new Date(next.scheduled_at).toLocaleString(LANG, { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div>
        </div>`
     : `<div class="dsh-next" style="background:var(--accent);color:var(--text)">
          <div class="w" style="color:var(--muted)">다음 예약</div>
@@ -3645,7 +3645,21 @@ const CTRY_SRC = [
 function flagOf(cc) {
   return String.fromCodePoint(...[...cc].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
 }
-const COUNTRIES = CTRY_SRC.map(([cc, ko, en]) => [flagOf(cc), ko, en]);
+const COUNTRIES = CTRY_SRC.map(([cc, ko, en]) => [flagOf(cc), ko, en, cc]);
+// 나라 이름을 화면 언어로. 저장값(profiles.nationality)은 한국어 이름 그대로 둔다
+const CTRY_DN = {};
+function ctryName(c, lang) {
+  if (lang === 'ko') return c[1];
+  try { return (CTRY_DN[lang] = CTRY_DN[lang] || new Intl.DisplayNames([lang], { type: 'region' })).of(c[3]) || c[2]; }
+  catch (e) { return c[2]; }
+}
+// 고르는 목록 — 앞 다섯 나라 고정, 나머지는 화면 언어 이름순.
+// '미국령 해외 제도'는 상주 인구가 없는데 미국 손님이 잘못 골라 목록에서만 뺀다
+function ctryChoices() {
+  const list = COUNTRIES.filter(c => c[3] !== 'UM');
+  if (LANG === 'ko') return list;
+  return list.slice(0, 5).concat(list.slice(5).sort((a, b) => ctryName(a, LANG).localeCompare(ctryName(b, LANG), LANG)));
+}
 function countryLabel(name) { const c = COUNTRIES.find(x => x[1] === name || x[2] === name); return c ? (c[0] + ' ' + c[1]) : name; }
 
 window.openCountryPicker = function () {
@@ -3658,8 +3672,8 @@ window.openCountryPicker = function () {
 };
 window.renderCtry = function () {
   const q = (document.getElementById('ctrySearch').value || '').trim().toLowerCase();
-  const list = COUNTRIES.filter(c => !q || c[1].includes(q) || c[2].toLowerCase().includes(q));
-  document.getElementById('ctryList').innerHTML = list.map(c => '<div class="locrow" onclick="pickCountry(\'' + c[1] + '\')"><span style="font-size:20px">' + c[0] + '</span><span style="flex:1">' + c[1] + '</span><span style="color:var(--muted);font-size:12px">' + c[2] + '</span></div>').join('') || '<div class="notice">검색 결과가 없습니다.</div>';
+  const list = ctryChoices().filter(c => !q || [c[1], c[2], ctryName(c, LANG), ctryName(c, 'en')].some(n => n.toLowerCase().includes(q)));
+  document.getElementById('ctryList').innerHTML = list.map(c => '<div class="locrow" onclick="pickCountry(\'' + c[1] + '\')"><span style="font-size:20px">' + c[0] + '</span><span style="flex:1">' + ctryName(c, LANG) + '</span><span style="color:var(--muted);font-size:12px">' + (LANG === 'en' ? '' : c[2]) + '</span></div>').join('') || '<div class="notice">검색 결과가 없습니다.</div>';
 };
 window.pickCountry = async function (name) {
   const ov = document.getElementById('ctryOv'); if (ov) ov.style.display = 'none';
@@ -3696,7 +3710,7 @@ async function loadAccount() {
   set('acvName', CUR_PROFILE.full_name);
   set('acvPhone', CUR_PROFILE.phone);
   set('acvGender', CUR_PROFILE.gender);
-  set('acvNation', CUR_PROFILE.nationality);
+  set('acvNation', CUR_PROFILE.nationality && countryLabel(CUR_PROFILE.nationality));
   const ph = document.getElementById('mpPhone'); if (ph) ph.textContent = CUR_PROFILE.phone || SESSION.user.email;
   const lv = document.getElementById('mpLangVal'); if (lv) lv.textContent = LANG_LABEL[LANG] || '한국인';
   const cv = document.getElementById('mpCountryVal'); if (cv && CUR_PROFILE.nationality) cv.textContent = countryLabel(CUR_PROFILE.nationality);
@@ -3816,7 +3830,7 @@ function maybeAskBasics() {
 function openBasicsSheet() {
   // 베트남·한국을 맨 위로 — 손님 대부분이 둘 중 하나다
   const top = ['베트남', '한국'];
-  const list = COUNTRIES.slice().sort((a, b) => {
+  const list = ctryChoices().sort((a, b) => {
     const ia = top.indexOf(a[1]), ib = top.indexOf(b[1]);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   });
@@ -4355,6 +4369,7 @@ const BANNER_I18N = [
   { ko: ['스파 안내','해피아워 할인'], vi: ['Spa','Ưu đãi giờ vàng'], en: ['Spa Guide','Happy Hour deals'], zh: ['水疗指南','欢乐时光优惠'], ja: ['スパ案内','ハッピーアワー割引'] },
 ];
 const TITLE_I18N = {
+  '알림': ['Thông báo','Notifications','通知','お知らせ'], '개인 정보': ['Thông tin cá nhân','Personal info','个人信息','個人情報'],
   '마사지 홈서비스': ['Massage tại nhà','Home Massage','上门按摩','出張マッサージ'], '홈 뷰티': ['Làm đẹp tại nhà','Home Beauty','上门美容','ホームビューティー'],
   '스파 안내': ['Spa','Spa','水疗','スパ'], '매장 찾기': ['Tìm cửa hàng','Find Stores','找店铺','店舗を探す'], '매장 상세': ['Cửa hàng','Store','店铺','店舗'],
   '프로필': ['Hồ sơ','Profile','个人资料','プロフィール'], '코스 선택': ['Chọn liệu trình','Choose Course','选择套餐','コース選択'], '언제 받을까요?': ['Chọn thời gian','Pick a time','选择时间','時間を選ぶ'],
@@ -5200,13 +5215,302 @@ const DICT = {
   '제공 서비스를 하나 이상 골라 주세요.': ['Vui lòng chọn ít nhất một dịch vụ.', 'Please choose at least one service.', '请至少选择一项服务。', 'サービスを1つ以上選んでください。'],
   '저장했습니다. 손님 화면에 바로 반영됩니다.': ['Đã lưu. Khách sẽ thấy thay đổi ngay.', 'Saved. Customers will see it right away.', '已保存，客人会立即看到更新。', '保存しました。お客様の画面にすぐ反映されます。'],
   '깊은 근육까지 강한 압으로 풀어 줍니다': ['Lực mạnh, tác động sâu vào cơ', 'Firm pressure that reaches deep muscles', '用较强力度放松深层肌肉', '強めの圧で深い筋肉までほぐします'],
+  // ── 2027-01-02: 전 화면 점검에서 빠져 있던 문구. {0} 은 아무 글자, {#0} 은 숫자·금액 자리다 (trMix 참고)
+  '입금 계좌를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.': ['Không tải được tài khoản nhận tiền. Vui lòng thử lại sau.', 'Could not load the bank account. Please try again shortly.', '无法加载收款账户，请稍后再试。', '入金口座を読み込めませんでした。しばらくして再度お試しください。'],
+  '은행: {0}': ['Ngân hàng: {0}', 'Bank: {0}', '银行：{0}', '銀行: {0}'],
+  '계좌: {0}': ['Số tài khoản: {0}', 'Account: {0}', '账号：{0}', '口座: {0}'],
+  '예금주: {0}': ['Chủ tài khoản: {0}', 'Account holder: {0}', '户名：{0}', '口座名義: {0}'],
+  '금액: {#0}': ['Số tiền: {0}', 'Amount: {0}', '金额：{0}', '金額: {0}'],
+  '위치 권한이 꺼져 있어 거리를 보여드릴 수 없습니다. 설정에서 위치 접근을 허용해 주세요.': ['Quyền vị trí đang tắt nên không thể hiển thị khoảng cách. Vui lòng cho phép truy cập vị trí trong Cài đặt.', 'Location access is off, so distance cannot be shown. Please allow location access in Settings.', '位置权限已关闭，无法显示距离。请在设置中允许访问位置。', '位置情報がオフのため距離を表示できません。設定で位置情報を許可してください。'],
+  '지금은 위치를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.': ['Hiện không xác định được vị trí. Vui lòng thử lại sau.', 'Your location is unavailable right now. Please try again shortly.', '暂时无法获取位置，请稍后再试。', '現在位置を確認できません。しばらくして再度お試しください。'],
+  '추천할 마사지사를 준비 중입니다.': ['Đang chuẩn bị gợi ý kỹ thuật viên.', 'Recommendations are on the way.', '正在准备推荐技师。', 'おすすめのセラピストを準備中です。'],
+  '친절': ['Thân thiện', 'Kind', '亲切', '親切'],
+  '실력': ['Tay nghề', 'Skill', '技术好', '技術'],
+  '청결': ['Sạch sẽ', 'Clean', '干净', '清潔'],
+  '시간엄수': ['Đúng giờ', 'Punctual', '准时', '時間厳守'],
+  '가격만족': ['Giá hợp lý', 'Good value', '价格满意', '価格に満足'],
+  '늦음': ['Đến muộn', 'Late', '迟到', '遅刻'],
+  '압약함': ['Lực nhẹ', 'Pressure too light', '力度偏轻', '圧が弱い'],
+  '압강함': ['Lực mạnh', 'Pressure too strong', '力度偏重', '圧が強い'],
+  '불친절': ['Chưa thân thiện', 'Unfriendly', '不够亲切', '不親切'],
+  '가격불만': ['Giá cao', 'Pricey', '价格偏高', '価格に不満'],
+  '친절도': ['Thân thiện', 'Kindness', '亲切度', '親切さ'],
+  '청결도': ['Sạch sẽ', 'Cleanliness', '清洁度', '清潔さ'],
+  '가격': ['Giá', 'Price', '价格', '価格'],
+  '기술': ['Kỹ thuật', 'Skill', '技术', '技術'],
+  'AI 후기 분석': ['Phân tích đánh giá bằng AI', 'AI review summary', 'AI评价分析', 'AIレビュー分析'],
+  '리뷰 {#0}건 분석': ['Phân tích {0} đánh giá', 'Based on {0} reviews', '分析了{0}条评价', 'レビュー{0}件を分析'],
+  '강점: {0}': ['Điểm mạnh: {0}', 'Strengths: {0}', '优点：{0}', '強み: {0}'],
+  '가장 높은 항목: {0}': ['Điểm cao nhất: {0}', 'Highest: {0}', '最高项：{0}', '最も高い項目: {0}'],
+  '상대적으로 낮은 항목: {0}': ['Điểm thấp hơn: {0}', 'Lower: {0}', '相对较低：{0}', '比較的低い項目: {0}'],
+  '{0} ★{#1}': ['{0} ★{1}', '{0} ★{1}', '{0} ★{1}', '{0} ★{1}'],
+  '참고할 점: {0} 언급 있음': ['Lưu ý: có nhắc đến {0}', 'Worth noting: {0} mentioned', '注意：有人提到{0}', '参考: {0}との声あり'],
+  '재방문 의사 {#0}': ['{0} muốn quay lại', '{0} would return', '{0}愿意再次预约', '再利用したい {0}'],
+  '리뷰가 적어 참고용입니다.': ['Ít đánh giá, chỉ để tham khảo.', 'Few reviews, for reference only.', '评价较少，仅供参考。', 'レビューが少ないため参考程度です。'],
+  '충분한 리뷰로 신뢰도가 높습니다.': ['Nhiều đánh giá nên đáng tin cậy.', 'Plenty of reviews, so this is reliable.', '评价充足，可信度高。', '十分なレビューがあり信頼度が高いです。'],
+  '가격 만족도': ['Hài lòng về giá', 'Value for money', '价格满意度', '価格の満足度'],
+  '기술 만족도': ['Hài lòng về kỹ thuật', 'Skill', '技术满意度', '技術の満足度'],
+  '전체 평점': ['Đánh giá chung', 'Overall rating', '总体评分', '総合評価'],
+  '재방문': ['Khách quen', 'Returning', '回头客', 'リピーター'],
+  '원본 표시 중': ['Đang hiển thị bản gốc', 'Showing original', '显示原文', '原文を表示中'],
+  '영상': ['Video', 'Video', '视频', '動画'],
+  '소개 영상 보기': ['Xem video giới thiệu', 'Watch intro video', '观看介绍视频', '紹介動画を見る'],
+  '즐겨찾기한 제공자가 없습니다. 프로필에서 ♡를 눌러 추가하세요.': ['Chưa có mục yêu thích. Nhấn ♡ trong hồ sơ để thêm.', 'No favorites yet. Tap ♡ on a profile to add one.', '还没有收藏。请在个人资料页点击♡添加。', 'お気に入りはまだありません。プロフィールの♡を押して追加してください。'],
+  '로그인하면 쿠폰을 받을 수 있어요.': ['Đăng nhập để nhận coupon.', 'Log in to get coupons.', '登录后可领取优惠券。', 'ログインするとクーポンを受け取れます。'],
+  '{#0} 할인': ['Giảm {0}', '{0} off', '优惠{0}', '{0}割引'],
+  '{#0} 이상': ['Từ {0}', 'Min. {0}', '满{0}', '{0}以上'],
+  '받을 수 있는 쿠폰': ['Coupon có thể nhận', 'Available coupons', '可领取的优惠券', '受け取れるクーポン'],
+  '받기': ['Nhận', 'Get', '领取', '受け取る'],
+  '받을 수 있는 쿠폰이 없습니다.': ['Không có coupon để nhận.', 'No coupons available.', '没有可领取的优惠券。', '受け取れるクーポンはありません。'],
+  '내 쿠폰함': ['Coupon của tôi', 'My coupons', '我的优惠券', 'マイクーポン'],
+  '사용완료': ['Đã dùng', 'Used', '已使用', '使用済み'],
+  '사용 가능': ['Có thể dùng', 'Available', '可使用', '使用可能'],
+  '보유한 쿠폰이 없습니다.': ['Bạn chưa có coupon.', 'You have no coupons.', '您没有优惠券。', '保有クーポンはありません。'],
+  '신규 가입 10% 할인': ['Giảm 10% cho thành viên mới', '10% off for new members', '新用户优惠10%', '新規登録10%割引'],
+  '해피아워 20% 할인': ['Giảm 20% giờ vàng', 'Happy Hour 20% off', '欢乐时光优惠20%', 'ハッピーアワー20%割引'],
+  '5만동 즉시 할인': ['Giảm ngay 50.000₫', '50,000₫ off instantly', '立减50,000₫', '50,000₫即時割引'],
+  '새 알림': ['Thông báo mới', 'New notification', '新通知', '新しいお知らせ'],
+  '로그인 정보를 받지 못했습니다.': ['Không nhận được thông tin đăng nhập.', 'Could not get your sign-in details.', '未能获取登录信息。', 'ログイン情報を受け取れませんでした。'],
+  '메일 발송에 실패했습니다: {0}': ['Gửi email thất bại: {0}', 'Could not send the email: {0}', '邮件发送失败：{0}', 'メールを送信できませんでした: {0}'],
+  '비밀번호가 맞지 않습니다. 아래 [비밀번호를 잊으셨나요?] 로 재설정해 주세요.': ['Mật khẩu không đúng. Hãy đặt lại bằng mục [Quên mật khẩu?] bên dưới.', 'Wrong password. Reset it with [Forgot password?] below.', '密码错误。请通过下方的[忘记密码？]重置。', 'パスワードが違います。下の[パスワードをお忘れですか？]から再設定してください。'],
+  '현장 카드': ['Thẻ tại chỗ', 'Card on site', '现场刷卡', '現地カード'],
+  '지금 예약할 수 있는 항목이 없습니다.': ['Hiện không có dịch vụ nào để đặt.', 'Nothing can be booked right now.', '目前没有可预约的项目。', '現在予約できるメニューはありません。'],
+  '불러오기 실패: {0}': ['Tải thất bại: {0}', 'Could not load: {0}', '加载失败：{0}', '読み込み失敗: {0}'],
+  '결제완료': ['Đã thanh toán', 'Paid', '已付款', '支払い済み'],
+  '미배정': ['Chưa phân công', 'Not assigned', '未分配', '未定'],
+  '담당 미배정': ['Chưa phân công', 'Not assigned', '未分配', '担当未定'],
+  '{#0} (후불)': ['{0} (trả sau)', '{0} (pay later)', '{0}（后付）', '{0}（後払い）'],
+  '테라피스트': ['Kỹ thuật viên', 'Therapist', '技师', 'セラピスト'],
+  '결제하기': ['Thanh toán', 'Pay', '付款', '支払う'],
+  '{#0} 결제하기': ['Thanh toán {0}', 'Pay {0}', '支付{0}', '{0}を支払う'],
+  '취소': ['Hủy', 'Cancel', '取消', 'キャンセル'],
+  '리뷰 작성': ['Viết đánh giá', 'Write a review', '写评价', 'レビューを書く'],
+  '다음 예약': ['Lịch hẹn tiếp theo', 'Next booking', '下一个预约', '次の予約'],
+  '예정된 예약이 없습니다': ['Không có lịch hẹn sắp tới', 'No upcoming bookings', '没有即将到来的预约', '予定されている予約はありません'],
+  '홈에서 원하는 시간에 불러보세요.': ['Hãy đặt vào giờ bạn muốn từ Trang chủ.', 'Book from Home whenever it suits you.', '可在首页选择您想要的时间预约。', 'ホームからお好きな時間に予約できます。'],
+  '전체 예약': ['Tổng lịch hẹn', 'All bookings', '全部预约', '全予約'],
+  '받은 서비스': ['Dịch vụ đã dùng', 'Services received', '已享服务', '受けたサービス'],
+  '완료된 예약': ['Lịch đã hoàn tất', 'Completed bookings', '已完成预约', '完了した予約'],
+  '결제한 금액': ['Số tiền đã trả', 'Amount paid', '已付金额', '支払い額'],
+  '결제 완료분만': ['Chỉ tính đã thanh toán', 'Paid bookings only', '仅含已付款', '支払い済み分のみ'],
+  '쓸 수 있는 쿠폰': ['Coupon có thể dùng', 'Usable coupons', '可用优惠券', '使えるクーポン'],
+  '장': ['phiếu', 'coupons', '张', '枚'],
+  '내가 남긴 후기 {#0}건': ['Đánh giá của tôi: {0}', 'My reviews: {0}', '我的评价：{0}条', '書いたレビュー {0}件'],
+  '예약 내역 전체 보기': ['Xem tất cả lịch hẹn', 'View all bookings', '查看全部预约记录', '予約履歴をすべて見る'],
+  '취소·결제·후기 작성은 예약 내역에서 합니다.': ['Hủy, thanh toán và viết đánh giá trong mục Đặt chỗ.', 'Cancel, pay and review from your bookings.', '取消、付款和评价请在预约记录中操作。', 'キャンセル・支払い・レビューは予約履歴から行えます。'],
+  '쿠폰 적용에 실패했습니다: {0}': ['Không áp dụng được coupon: {0}', 'Could not apply the coupon: {0}', '优惠券使用失败：{0}', 'クーポンを適用できませんでした: {0}'],
+  '결제 준비에 실패했습니다: {0}': ['Không chuẩn bị được thanh toán: {0}', 'Could not start the payment: {0}', '付款准备失败：{0}', '決済の準備に失敗しました: {0}'],
+  '결제가 완료되지 않았습니다.': ['Thanh toán chưa hoàn tất.', 'The payment was not completed.', '付款未完成。', '決済は完了していません。'],
+  '결제 승인에 실패했습니다: {0}': ['Xác nhận thanh toán thất bại: {0}', 'Payment approval failed: {0}', '付款确认失败：{0}', '決済の承認に失敗しました: {0}'],
+  '결제가 완료되었습니다.': ['Thanh toán đã hoàn tất.', 'Payment complete.', '付款已完成。', '決済が完了しました。'],
+  'QR 결제 (MoMo·ZaloPay·VNPay)': ['Thanh toán QR (MoMo·ZaloPay·VNPay)', 'QR payment (MoMo·ZaloPay·VNPay)', '二维码支付（MoMo·ZaloPay·VNPay）', 'QR決済（MoMo·ZaloPay·VNPay）'],
+  '은행 이체': ['Chuyển khoản', 'Bank transfer', '银行转账', '銀行振込'],
+  '신용/체크카드': ['Thẻ tín dụng/ghi nợ', 'Credit/debit card', '信用卡/借记卡', 'クレジット/デビットカード'],
+  '카드로 미리 결제 (안전결제)': ['Trả trước bằng thẻ (an toàn)', 'Prepay by card (secure)', '刷卡预付（安全支付）', 'カードで事前決済（安全決済）'],
+  '현장 결제': ['Thanh toán tại chỗ', 'Pay on site', '现场付款', '現地払い'],
+  'MoMo·ZaloPay·VNPay 앱으로 QR을 스캔하세요.': ['Quét mã QR bằng ứng dụng MoMo, ZaloPay hoặc VNPay.', 'Scan the QR code with MoMo, ZaloPay or VNPay.', '请用MoMo、ZaloPay或VNPay扫描二维码。', 'MoMo・ZaloPay・VNPayアプリでQRを読み取ってください。'],
+  '이체 후 아래 버튼을 눌러주세요.': ['Sau khi chuyển khoản, hãy bấm nút bên dưới.', 'After the transfer, tap the button below.', '转账后请点击下方按钮。', '振込後、下のボタンを押してください。'],
+  '실서비스에서는 PG(Visa·Master) 결제창이 열립니다. 카드 정보는 앱이 저장하지 않습니다.': ['Trang thanh toán thẻ (Visa·Master) sẽ mở ra. Ứng dụng không lưu thông tin thẻ.', 'A card payment page (Visa·Master) will open. The app does not store card details.', '将打开银行卡支付页面（Visa·Master）。应用不会保存卡信息。', 'カード決済画面（Visa·Master）が開きます。カード情報はアプリに保存されません。'],
+  '카드 결제창이 열립니다. 원화로 청구되며, 예약 1시간 전까지 취소하면 전액 환불됩니다.': ['Trang thanh toán thẻ sẽ mở ra. Tiền được tính bằng won Hàn Quốc; hủy trước giờ hẹn ít nhất 1 tiếng sẽ được hoàn toàn bộ.', 'A card payment page will open. You are charged in Korean won, with a full refund if you cancel at least 1 hour before the booking.', '将打开银行卡支付页面。以韩元扣款，预约前1小时取消可全额退款。', 'カード決済画面が開きます。請求は韓国ウォンで、予約の1時間前までのキャンセルは全額返金されます。'],
+  '서비스 완료 시 현장에서 카드·현금으로 결제합니다.': ['Thanh toán tại chỗ bằng thẻ hoặc tiền mặt khi xong dịch vụ.', 'Pay on site by card or cash when the service is finished.', '服务结束后在现场以刷卡或现金付款。', 'サービス終了時に現地でカードまたは現金でお支払いください。'],
+  '결제': ['Thanh toán', 'Payment', '付款', '支払い'],
+  '쿠폰': ['Coupon', 'Coupon', '优惠券', 'クーポン'],
+  '할인 적용: -{#0}': ['Giảm giá: -{0}', 'Discount: -{0}', '已优惠：-{0}', '割引適用: -{0}'],
+  '현장 결제로 확정': ['Chọn trả tại chỗ', 'Confirm pay on site', '确认现场付款', '現地払いで確定'],
+  '결제 수단을 저장했습니다. 결제가 확인되면 결제완료로 바뀝니다.': ['Đã lưu cách thanh toán. Khi tiền được xác nhận sẽ chuyển thành Đã thanh toán.', 'Payment method saved. It changes to Paid once the payment is confirmed.', '已保存付款方式。确认付款后将显示为已付款。', '支払い方法を保存しました。入金確認後に支払い済みに変わります。'],
+  '현장 결제로 확정되었습니다.': ['Đã chọn thanh toán tại chỗ.', 'Confirmed: pay on site.', '已确认现场付款。', '現地払いで確定しました。'],
+  '쿠폰 할인 {#0}이 적용되었습니다.': ['Đã áp dụng giảm giá {0}.', 'Coupon discount of {0} applied.', '已使用优惠券，优惠{0}。', 'クーポン割引{0}が適用されました。'],
+  '일정이 변경되었어요': ['Tôi đổi lịch', 'My plans changed', '行程有变', '予定が変わりました'],
+  '다른 곳으로 예약했어요': ['Tôi đã đặt nơi khác', 'I booked elsewhere', '已在别处预约', '別の所で予約しました'],
+  '가격이 부담돼요': ['Giá hơi cao', 'It costs too much', '价格偏高', '価格が負担です'],
+  '실수로 예약했어요': ['Tôi đặt nhầm', 'Booked by mistake', '误操作预约', '間違えて予約しました'],
+  '예약을 취소하시겠어요?': ['Bạn muốn hủy lịch hẹn?', 'Cancel this booking?', '要取消预约吗？', '予約をキャンセルしますか？'],
+  '최근 {#0}일 기준 임박 취소·노쇼가 {#1}회면 경고, {#2}회면 {#3}일간 예약이 제한됩니다.': ['Trong {0} ngày gần nhất, hủy sát giờ hoặc vắng mặt {1} lần sẽ bị cảnh báo, {2} lần sẽ bị khóa đặt lịch {3} ngày.', 'Within {0} days, {1} late cancellations or no-shows bring a warning, and {2} block new bookings for {3} days.', '最近{0}天内，临时取消或未到场满{1}次将被警告，满{2}次将限制预约{3}天。', '直近{0}日間で直前キャンセル・無断キャンセルが{1}回で警告、{2}回で{3}日間予約が制限されます。'],
+  '기타 사유(선택)': ['Lý do khác (không bắt buộc)', 'Other reason (optional)', '其他原因（选填）', 'その他の理由（任意）'],
+  '취소 확정': ['Xác nhận hủy', 'Confirm cancellation', '确认取消', 'キャンセルを確定'],
+  '임박 취소·노쇼 {#0}회 — {#1}일간 새 예약이 제한됩니다.': ['Hủy sát giờ/vắng mặt {0} lần — không thể đặt lịch mới trong {1} ngày.', '{0} late cancellations or no-shows — new bookings are blocked for {1} days.', '临时取消/未到场{0}次——{1}天内无法新预约。', '直前・無断キャンセル{0}回 — {1}日間、新しい予約が制限されます。'],
+  '임박 취소·노쇼 {#0}회 — {#1}회가 되면 {#2}일간 예약이 제한됩니다.': ['Hủy sát giờ/vắng mặt {0} lần — đủ {1} lần sẽ không thể đặt lịch trong {2} ngày.', '{0} late cancellations or no-shows — at {1}, bookings are blocked for {2} days.', '临时取消/未到场{0}次——达到{1}次将限制预约{2}天。', '直前・無断キャンセル{0}回 — {1}回になると{2}日間予約が制限されます。'],
+  '예약 취소 누적 안내': ['Thông báo về số lần hủy', 'Cancellation notice', '取消次数提醒', 'キャンセル回数のお知らせ'],
+  '재방문 의사': ['Bạn có muốn quay lại?', 'Would you book again?', '是否愿意再次预约', 'また利用したいですか'],
+  '있음': ['Có', 'Yes', '是', 'はい'],
+  '없음': ['Không', 'No', '否', 'いいえ'],
+  '후기': ['Đánh giá', 'Review', '评价', 'レビュー'],
+  '후기를 남겨주세요': ['Hãy để lại đánh giá', 'Write your review', '请留下评价', 'レビューをお書きください'],
+  '사진 첨부 (선택 · 최대 2장)': ['Đính kèm ảnh (không bắt buộc, tối đa 2)', 'Add photos (optional, up to 2)', '添加照片（选填，最多2张）', '写真を添付（任意・最大2枚）'],
+  '영상 URL (선택)': ['Liên kết video (không bắt buộc)', 'Video URL (optional)', '视频链接（选填）', '動画URL（任意）'],
+  '리뷰 등록': ['Gửi đánh giá', 'Submit review', '提交评价', 'レビューを投稿'],
+  '국가 선택': ['Chọn quốc gia', 'Choose a country', '选择国家', '国を選択'],
+  '국가 검색...': ['Tìm quốc gia...', 'Search countries...', '搜索国家...', '国を検索...'],
+  '언어 선택': ['Chọn ngôn ngữ', 'Choose a language', '选择语言', '言語を選択'],
+  '성별 (남성/여성/기타)': ['Giới tính (Nam/Nữ/Khác)', 'Gender (Male/Female/Other)', '性别（男/女/其他）', '性別（男性/女性/その他）'],
+  '{0} 입력': ['Nhập {0}', 'Enter: {0}', '请输入{0}', '{0}を入力'],
+  '이미지 응답이 없습니다.': ['Không nhận được ảnh.', 'No image was returned.', '未收到图片。', '画像が返されませんでした。'],
+  '업로드 중…': ['Đang tải lên…', 'Uploading…', '正在上传…', 'アップロード中…'],
+  '사진이 첨부되었습니다.': ['Đã đính kèm ảnh.', 'Photo attached.', '照片已添加。', '写真を添付しました。'],
+  'AI 유니폼 변환 중…': ['AI đang chỉnh ảnh đồng phục…', 'AI is preparing your uniform photo…', 'AI正在处理制服照…', 'AIが制服写真に変換中…'],
+  '서비스 선택': ['Chọn dịch vụ', 'Choose services', '选择服务', 'サービスを選択'],
+  '서비스 선택 (복수 가능)': ['Chọn dịch vụ (có thể chọn nhiều)', 'Choose services (select any)', '选择服务（可多选）', 'サービスを選択（複数可）'],
+  '심사 대기 중입니다. 관리자가 서류를 확인하고 있어요.': ['Đang chờ duyệt. Quản trị viên đang kiểm tra giấy tờ.', 'Under review. Our team is checking your documents.', '正在等待审核，管理员正在核对资料。', '審査待ちです。管理者が書類を確認しています。'],
+  '반려되었습니다.': ['Đơn đã bị từ chối.', 'Your application was declined.', '申请被退回。', '差し戻されました。'],
+  '사유: {0}': ['Lý do: {0}', 'Reason: {0}', '原因：{0}', '理由: {0}'],
+  '아래 내용을 수정한 뒤': ['Hãy sửa thông tin bên dưới rồi bấm', 'Fix the details below, then tap', '请修改以下内容后点击', '以下の内容を修正して'],
+  '재제출': ['Gửi lại', 'Resubmit', '重新提交', '再提出'],
+  '버튼을 눌러 주세요.': ['.', '.', '按钮。', 'ボタンを押してください。'],
+  '이 신청 재제출': ['Gửi lại đơn này', 'Resubmit this application', '重新提交此申请', 'この申請を再提出'],
+  '승인 완료. 고객 목록에 노출됩니다.': ['Đã được duyệt. Khách có thể thấy bạn trong danh sách.', 'Approved. You now appear in the customer list.', '审核通过，已显示在客户列表中。', '承認済みです。お客様の一覧に表示されます。'],
+  '바꿀 내용을 입력한 뒤 눌러 주세요.': ['Hãy nhập nội dung cần thay đổi rồi bấm.', 'Enter what you want to change, then tap.', '请输入要修改的内容后再点击。', '変更内容を入力してから押してください。'],
+  '서류 저장 실패: {0}': ['Lưu giấy tờ thất bại: {0}', 'Could not save the documents: {0}', '资料保存失败：{0}', '書類の保存に失敗: {0}'],
+  '저장했습니다. 관리자가 확인합니다.': ['Đã lưu. Quản trị viên sẽ kiểm tra.', 'Saved. Our team will check it.', '已保存，管理员将进行确认。', '保存しました。管理者が確認します。'],
+  '활동 지역 상세 (구·동)': ['Khu vực chi tiết (quận · phường)', 'Detailed area (district · ward)', '详细活动区域（区·坊）', '活動エリア詳細（区・町）'],
+  '예) Quận 7, Phú Mỹ Hưng': ['Ví dụ: Quận 7, Phú Mỹ Hưng', 'e.g. District 7, Phu My Hung', '例：第7郡，富美兴', '例) 7区、フーミーフン'],
+  '구·동까지 직접 적어 주세요. 손님이 가까운 분을 찾을 때 쓰입니다.': ['Hãy ghi rõ quận và phường để khách tìm được người ở gần.', 'Enter your district and ward. Customers use it to find someone nearby.', '请填写到区和坊，方便客人查找附近的技师。', '区・町まで入力してください。お客様が近くの方を探す際に使われます。'],
+  '신고 사유를 입력하세요 ({0})': ['Nhập lý do báo cáo ({0})', 'Enter the reason for the report ({0})', '请输入举报原因（{0}）', '通報理由を入力してください（{0}）'],
+  '신고가 접수되었습니다. 24시간 내에 검토합니다.': ['Đã nhận báo cáo. Chúng tôi sẽ xem xét trong 24 giờ.', 'Your report was received. We will review it within 24 hours.', '已收到举报，我们将在24小时内审核。', '通報を受け付けました。24時間以内に確認します。'],
+  '이 제공자': ['người này', 'this provider', '该技师', 'この提供者'],
+  '제공자': ['Người cung cấp', 'Provider', '技师', '提供者'],
+  '{0}을(를) 차단할까요?': ['Chặn {0}?', 'Block {0}?', '要屏蔽{0}吗？', '{0}をブロックしますか？'],
+  '차단하면 목록과 검색에서 숨겨집니다.': ['Người này sẽ bị ẩn khỏi danh sách và tìm kiếm.', 'They will be hidden from lists and search.', '屏蔽后将不再显示在列表和搜索中。', 'ブロックすると一覧と検索に表示されなくなります。'],
+  '동의 완료': ['Đã đồng ý', 'Agreed', '已同意', '同意済み'],
+  '필수 항목에 동의해야 예약을 진행할 수 있습니다.': ['Bạn cần đồng ý các mục bắt buộc để đặt lịch.', 'Please accept the required items to book.', '需同意必填项后才能预约。', '必須項目に同意すると予約できます。'],
+  '필수 항목(이용약관·개인정보)에 동의해 주세요.': ['Vui lòng đồng ý các mục bắt buộc (điều khoản, quyền riêng tư).', 'Please accept the required items (terms and privacy).', '请同意必填项（使用条款、隐私政策）。', '必須項目（利用規約・個人情報）に同意してください。'],
+  '동의가 저장되었습니다. 감사합니다.': ['Đã lưu đồng ý. Cảm ơn bạn.', 'Your consent was saved. Thank you.', '同意已保存，谢谢。', '同意を保存しました。ありがとうございます。'],
+  '긴급 요청': ['Yêu cầu khẩn cấp', 'Emergency request', '紧急求助', '緊急リクエスト'],
+  '위치 공유': ['Chia sẻ vị trí', 'Location shared', '位置共享', '位置共有'],
+  '처리됨': ['Đã xử lý', 'Handled', '已处理', '対応済み'],
+  '접수': ['Đã nhận', 'Received', '已受理', '受付'],
+  '기록이 없습니다.': ['Chưa có lịch sử.', 'No records.', '没有记录。', '記録がありません。'],
+  '전송 실패: {0}': ['Gửi thất bại: {0}', 'Could not send: {0}', '发送失败：{0}', '送信失敗: {0}'],
+  '긴급 요청이 전달되었습니다. 관리자가 즉시 확인합니다. 위급 시 현지 긴급전화(113)로도 신고하세요.': ['Đã gửi yêu cầu khẩn cấp. Quản trị viên sẽ kiểm tra ngay. Nếu nguy cấp, hãy gọi cả số khẩn cấp 113.', 'Your emergency request was sent. Our team will check it right away. If you are in danger, also call the local emergency number (113).', '紧急求助已发送，管理员将立即确认。情况危急时请同时拨打当地紧急电话113。', '緊急リクエストを送信しました。管理者がすぐに確認します。危険な場合は現地の緊急電話（113）にも通報してください。'],
+  '현재 위치가 공유되었습니다.': ['Đã chia sẻ vị trí hiện tại.', 'Your current location was shared.', '已共享当前位置。', '現在地を共有しました。'],
+  '앱 관리자': ['Quản trị viên', 'App admin', '应用管理员', 'アプリ管理者'],
+  '등록 심사 관리자': ['Quản trị duyệt đăng ký', 'Application reviewer', '入驻审核员', '登録審査担当'],
+  '로그인 / 회원가입': ['Đăng nhập / Đăng ký', 'Log in / Sign up', '登录 / 注册', 'ログイン / 会員登録'],
+  '홈 뷰티 등록 신청': ['Đăng ký làm đối tác', 'Partner application', '入驻申请', 'パートナー登録申請'],
+  '로그인이 필요합니다': ['Vui lòng đăng nhập', 'Please log in', '请先登录', 'ログインが必要です'],
+  '로그인이 필요합니다.': ['Vui lòng đăng nhập.', 'Please log in.', '请先登录。', 'ログインが必要です。'],
+  '한국식 전신 스크럽': ['Tẩy da chết toàn thân kiểu Hàn', 'Korean full-body scrub', '韩式全身搓澡', '韓国式全身あかすり'],
+  '겨드랑이 왁싱': ['Wax nách', 'Underarm waxing', '腋下脱毛', '脇のワックス脱毛'],
+  '팔 전체 왁싱': ['Wax cả tay', 'Full arm waxing', '全臂脱毛', '腕全体のワックス脱毛'],
+  '다리 전체 왁싱': ['Wax cả chân', 'Full leg waxing', '全腿脱毛', '脚全体のワックス脱毛'],
+  '복부 왁싱': ['Wax bụng', 'Stomach waxing', '腹部脱毛', 'お腹のワックス脱毛'],
+  '가슴 왁싱': ['Wax ngực', 'Chest waxing', '胸部脱毛', '胸のワックス脱毛'],
+  '비키니 왁싱': ['Wax bikini', 'Bikini waxing', '比基尼脱毛', 'ビキニワックス脱毛'],
+  '젤 페디큐어': ['Sơn gel móng chân', 'Gel pedicure', '凝胶足部美甲', 'ジェルペディキュア'],
+  '네일 연장': ['Nối móng', 'Nail extensions', '延长甲', 'ネイル延長'],
+  '젤 매니큐어': ['Sơn gel móng tay', 'Gel manicure', '凝胶手部美甲', 'ジェルマニキュア'],
+  '매니큐어': ['Làm móng tay', 'Manicure', '手部美甲', 'マニキュア'],
+  '페디큐어': ['Làm móng chân', 'Pedicure', '足部美甲', 'ペディキュア'],
+  '귀청소': ['Lấy ráy tai', 'Ear cleaning', '采耳', '耳かき'],
+  '{0} {#1}분': ['{0} {1} phút', '{0} {1} min', '{0} {1}分钟', '{0} {1}分'],
+  '준비됨': ['Sẵn sàng', 'Available', '可预约', '対応可能'],
+  '휴식 중': ['Đang nghỉ', 'On break', '休息中', '休憩中'],
+  '새로 업데이트': ['Mới cập nhật', 'Recently updated', '最近更新', '最近更新'],
+  '태그': ['Thẻ', 'Tags', '标签', 'タグ'],
+  '상태': ['Trạng thái', 'Status', '状态', '状態'],
+  '재설정': ['Đặt lại', 'Reset', '重置', 'リセット'],
+  '적용': ['Áp dụng', 'Apply', '应用', '適用'],
+  '변경 실패: {0}': ['Đổi thất bại: {0}', 'Could not change it: {0}', '修改失败：{0}', '変更失敗: {0}'],
+  '비밀번호가 변경되었습니다': ['Đã đổi mật khẩu', 'Your password was changed', '密码已修改', 'パスワードを変更しました'],
+  '지역 인기': ['Được ưa chuộng', 'Popular locally', '本地热门', '地域の人気店'],
+  '가성비': ['Giá tốt', 'Good value', '高性价比', 'コスパ良好'],
+  '제휴': ['Đối tác', 'Partner', '合作', '提携'],
+  '롯데호텔 하노이': ['Lotte Hotel Hanoi', 'Lotte Hotel Hanoi', '河内乐天酒店', 'ロッテホテルハノイ'],
+  '귀 청소 — 1회용 소독 도구·내시경 화면 제공': ['Lấy ráy tai — dụng cụ dùng một lần, có màn hình nội soi', 'Ear cleaning — single-use sterile tools, live scope view', '采耳——一次性消毒工具，内窥镜画面', '耳かき — 使い捨て消毒器具・内視鏡画面つき'],
+  '수분 집중 스킨케어 첫 이용': ['Chăm sóc da cấp ẩm cho khách mới', 'Hydrating skincare for first visits', '补水护肤首次体验', '保湿スキンケア初回'],
+  '두피 진단 무료 + 어깨 마사지 포함': ['Soi da đầu miễn phí + massage vai', 'Free scalp check + shoulder massage', '免费头皮检测＋肩部按摩', '頭皮診断無料＋肩マッサージ付き'],
+  '젤 네일 + 케어 세트': ['Sơn gel + chăm sóc móng', 'Gel nail + care set', '凝胶美甲＋护理套餐', 'ジェルネイル＋ケアセット'],
+  '시내 최근접 27홀·야간 라운딩': ['27 hố gần trung tâm nhất, chơi buổi tối', 'Closest 27 holes to the city, night golf', '离市区最近的27洞，可夜间打球', '市内最寄り27ホール・ナイター可'],
+  '장기 투숙 주·월 단위 할인': ['Giảm giá thuê theo tuần/tháng', 'Weekly and monthly discounts', '周租、月租优惠', '長期滞在の週・月割引'],
+  '1회용 위생 키트·여성 전용룸': ['Bộ dụng cụ dùng một lần, phòng riêng cho nữ', 'Single-use kits, women-only room', '一次性卫生用品，女性专用房', '使い捨て衛生キット・女性専用ルーム'],
+  '마싸 제휴 — 객실 출장 마사지 가능': ['Đối tác massa — có massage tại phòng', 'massa partner — in-room massage available', 'massa合作——可客房上门按摩', 'massa提携 — 客室への出張マッサージ可'],
+  '새 신청이 들어왔습니다 — 수락해 주세요': ['Có yêu cầu mới — hãy bấm nhận', 'New request — please accept it', '有新的预约申请——请接受', '新しい申請が届きました — 承諾してください'],
+  '다른 테라피스트가 먼저 수락했습니다': ['Kỹ thuật viên khác đã nhận trước', 'Another therapist accepted first', '其他技师已先接受', '他のセラピストが先に承諾しました'],
+  '다른 테라피스트가 먼저 수락했습니다.': ['Kỹ thuật viên khác đã nhận trước.', 'Another therapist accepted first.', '其他技师已先接受。', '他のセラピストが先に承諾しました。'],
+  '새 메시지가 왔습니다': ['Bạn có tin nhắn mới', 'You have a new message', '您有新消息', '新しいメッセージが届きました'],
+  '다른 테라피스트에게도 요청했습니다': ['Đã gửi yêu cầu cho kỹ thuật viên khác', 'We also asked other therapists', '已同时向其他技师发出申请', '他のセラピストにも依頼しました'],
+  '등록 승인 안내': ['Đơn đăng ký đã được duyệt', 'Application approved', '入驻申请已通过', '登録承認のお知らせ'],
+  '등록 신청이 승인되었습니다. 이제 고객 목록에 보이며 예약을 받을 수 있어요. 예약을 놓치지 않게 앱에서 알림을 켜 두세요.': ['Đơn đăng ký đã được duyệt. Khách có thể thấy bạn và đặt lịch. Hãy bật thông báo để không bỏ lỡ.', 'You are approved. Customers can now see and book you. Keep notifications on so you don’t miss a booking.', '入驻申请已通过，客人现在可以看到并预约您。请开启通知以免错过预约。', '登録が承認されました。お客様の一覧に表示され、予約を受けられます。通知をオンにしておいてください。'],
+  '서비스가 완료되었습니다. 평가를 남겨주세요': ['Dịch vụ đã hoàn tất. Hãy để lại đánh giá', 'Your service is complete. Please leave a review', '服务已完成，请留下评价', 'サービスが完了しました。レビューをお願いします'],
+  '신청이 취소되었습니다.': ['Yêu cầu đã bị hủy.', 'Your request was cancelled.', '申请已取消。', '申請がキャンセルされました。'],
+  '함께 일할 동료를 데려오세요': ['Hãy rủ đồng nghiệp cùng làm', 'Invite a colleague to join', '邀请同事一起工作', '一緒に働く仲間を招待しましょう'],
+  '마사지사 친구를 초대하세요': ['Mời bạn bè là kỹ thuật viên', 'Invite a therapist friend', '邀请技师朋友', 'セラピストの友達を招待しましょう'],
+  '초대 보상 최대 1,000,000동': ['Thưởng mời bạn tối đa 1.000.000₫', 'Invite rewards up to 1,000,000₫', '邀请奖励最高1,000,000₫', '招待特典 最大1,000,000₫'],
+  '손님이 신청을 취소했습니다': ['Khách đã hủy yêu cầu', 'The customer cancelled the request', '客人取消了申请', 'お客様が申請をキャンセルしました'],
+  '마사지가 끝났으면 완료를 눌러 주세요': ['Nếu đã massage xong, hãy bấm Hoàn tất', 'Session finished? Please tap Complete', '按摩结束后请点击完成', '施術が終わったら完了を押してください'],
+  '테라피스트가 갈 수 없게 되었습니다': ['Kỹ thuật viên không thể đến được', 'Your therapist can no longer come', '技师无法前往', 'セラピストが伺えなくなりました'],
+  '본인 프로필만 바꿀 수 있습니다.': ['Bạn chỉ có thể sửa hồ sơ của mình.', 'You can only change your own profile.', '只能修改自己的资料。', '自分のプロフィールのみ変更できます。'],
+  '이미 끝난 예약은 바꿀 수 없습니다.': ['Không thể thay đổi lịch hẹn đã kết thúc.', 'A finished booking cannot be changed.', '已结束的预约无法更改。', '終了した予約は変更できません。'],
+  '예약 시각 30분 전부터 도착을 누를 수 있습니다.': ['Bạn chỉ có thể bấm Đã đến từ 30 phút trước giờ hẹn.', 'You can tap Arrived from 30 minutes before the booking.', '预约时间前30分钟起可点击到达。', '予約時刻の30分前から到着を押せます。'],
+  '예약 시각(늦게 수락했으면 수락 시각)에서 30분이 지나야 완료를 누를 수 있습니다.': ['Bạn chỉ có thể bấm Hoàn tất sau giờ hẹn (hoặc giờ nhận lịch nếu nhận muộn) 30 phút.', 'You can tap Complete 30 minutes after the booking time (or after you accepted, if later).', '预约时间（若较晚接受则为接受时间）30分钟后才能点击完成。', '予約時刻（承諾が遅れた場合は承諾時刻）から30分後に完了を押せます。'],
+  '못 가는 이유를 적어 주세요.': ['Vui lòng ghi lý do không thể đến.', 'Please write why you cannot go.', '请填写无法前往的原因。', '行けない理由を入力してください。'],
+  '대기·확정 상태의 예약을 취소하는 것만 할 수 있습니다.': ['Chỉ có thể hủy lịch đang chờ hoặc đã xác nhận.', 'Only pending or confirmed bookings can be cancelled.', '只能取消待确认或已确认的预约。', '待機中または確定済みの予約のみキャンセルできます。'],
+  '이미 결제했거나 취소된 예약입니다.': ['Lịch hẹn này đã thanh toán hoặc đã hủy.', 'This booking is already paid or cancelled.', '该预约已付款或已取消。', 'すでに支払い済みかキャンセル済みの予約です。'],
+  '쿠폰은 한 번만 적용할 수 있습니다.': ['Chỉ có thể dùng một coupon một lần.', 'A coupon can be applied only once.', '优惠券只能使用一次。', 'クーポンは一度だけ適用できます。'],
+  '쓸 수 없는 쿠폰입니다.': ['Coupon này không dùng được.', 'This coupon cannot be used.', '该优惠券无法使用。', '使用できないクーポンです。'],
+  '받을 수 없는 쿠폰입니다.': ['Bạn không thể nhận coupon này.', 'This coupon is not available.', '无法领取该优惠券。', '受け取れないクーポンです。'],
+  '예약을 찾을 수 없습니다.': ['Không tìm thấy lịch hẹn.', 'Booking not found.', '找不到该预约。', '予約が見つかりません。'],
+  '이 예약을 수락할 권한이 없습니다.': ['Bạn không có quyền nhận lịch này.', 'You are not allowed to accept this booking.', '您无权接受该预约。', 'この予約を承諾する権限がありません。'],
+  '대기 중인 예약만 수락할 수 있습니다 (현재 {0}).': ['Chỉ có thể nhận lịch đang chờ.', 'Only pending bookings can be accepted.', '只能接受待确认的预约。', '待機中の予約のみ承諾できます。'],
+  '테라피스트가 먼저 연락드립니다. 조금만 기다려 주세요.': ['Kỹ thuật viên sẽ liên hệ trước. Vui lòng chờ một chút.', 'Your therapist will contact you first. Please wait a moment.', '技师会先联系您，请稍候。', 'セラピストから先にご連絡します。少々お待ちください。'],
+  '알림을 켜야 영업을 시작할 수 있습니다. 앱에서 알림을 허용해 주세요.': ['Cần bật thông báo để bắt đầu làm việc. Hãy cho phép thông báo trong ứng dụng.', 'Turn on notifications to start working. Please allow them in the app.', '需开启通知才能开始营业，请在应用中允许通知。', '営業を始めるには通知をオンにしてください。'],
+  '잠시 후 다시 시도해 주세요.': ['Vui lòng thử lại sau.', 'Please try again shortly.', '请稍后再试。', 'しばらくして再度お試しください。'],
+  '제공 서비스를 하나 이상 목록에서 골라 주세요.': ['Vui lòng chọn ít nhất một dịch vụ trong danh sách.', 'Please choose at least one service from the list.', '请从列表中至少选择一项服务。', '一覧からサービスを1つ以上選んでください。'],
+  '사진은 5장까지 올릴 수 있습니다.': ['Bạn có thể đăng tối đa 5 ảnh.', 'You can upload up to 5 photos.', '最多可上传5张照片。', '写真は5枚までアップロードできます。'],
+  '수락한 예약만 취소할 수 있습니다.': ['Chỉ có thể hủy lịch đã nhận.', 'Only accepted bookings can be cancelled.', '只能取消已接受的预约。', '承諾した予約のみキャンセルできます。'],
+  '먼저 채팅으로 메시지를 보내 주세요.': ['Hãy nhắn tin cho khách trước.', 'Please send a chat message first.', '请先发送聊天消息。', '先にチャットでメッセージを送ってください。'],
+  '손님이 답장했습니다.': ['Khách đã trả lời.', 'The customer replied.', '客人已回复。', 'お客様から返信がありました。'],
+  '메시지를 보낸 지 10분이 안 됐습니다.': ['Chưa đủ 10 phút kể từ khi bạn nhắn tin.', 'It has been less than 10 minutes since your message.', '发送消息未满10分钟。', 'メッセージ送信から10分経っていません。'],
+  '제휴 코드를 찾을 수 없습니다.': ['Không tìm thấy mã đối tác.', 'Partner code not found.', '找不到合作代码。', '提携コードが見つかりません。'],
+  '권한이 없습니다.': ['Bạn không có quyền.', 'You do not have permission.', '没有权限。', '権限がありません。'],
+  '최근 임박 취소·노쇼가 누적되어 {0} (하노이 시간)까지 새 예약이 제한됩니다.': ['Do hủy sát giờ hoặc vắng mặt nhiều lần, bạn không thể đặt lịch mới đến {0} (giờ Hà Nội).', 'Because of repeated late cancellations or no-shows, new bookings are blocked until {0} (Hanoi time).', '因多次临时取消或未到场，{0}（河内时间）前无法新预约。', '直前・無断キャンセルが重なったため、{0}（ハノイ時間）まで新しい予約が制限されます。'],
+  '이 테라피스트의 활동 지역에서 너무 멉니다 (약 {0}km). 가까운 분을 골라 주세요.': ['Quá xa khu vực của kỹ thuật viên này (khoảng {0} km). Vui lòng chọn người ở gần hơn.', 'Too far from this therapist’s area (about {0} km). Please choose someone closer.', '距离该技师的活动区域太远（约{0}公里），请选择更近的技师。', 'このセラピストの活動エリアから遠すぎます（約{0}km）。近くの方を選んでください。'],
+  '예약 접수 정지 기간({0}까지)에는 다시 켤 수 없습니다.': ['Đang bị tạm dừng nhận lịch đến {0} nên chưa thể bật lại.', 'Bookings are suspended until {0}, so this cannot be turned on yet.', '暂停接单期间（至{0}）无法重新开启。', '受付停止期間（{0}まで）は再開できません。'],
+  '예약 접수 정지 기간({0}까지)에는 근무 중으로 켤 수 없습니다.': ['Đang bị tạm dừng nhận lịch đến {0} nên chưa thể bật trạng thái làm việc.', 'Bookings are suspended until {0}, so you cannot go on duty yet.', '暂停接单期间（至{0}）无法设为营业中。', '受付停止期間（{0}まで）は勤務中にできません。'],
+  '기본가 {#0} 보다 낮게는 정할 수 없습니다.': ['Không thể đặt giá thấp hơn giá cơ bản {0}.', 'The price cannot be lower than the base price of {0}.', '不能低于基础价{0}。', '基本価格{0}より低くは設定できません。'],
+  '상한 {#0} 을 넘을 수 없습니다.': ['Không thể vượt quá mức tối đa {0}.', 'The price cannot exceed {0}.', '不能超过上限{0}。', '上限{0}を超えられません。'],
+  '예약 전에 계정 화면에서 성명·전화번호·국적·성별을 입력해 주세요. · {0}': ['Vui lòng nhập họ tên, số điện thoại, quốc tịch và giới tính trong Tài khoản trước khi đặt lịch.', 'Please add your name, phone, nationality and gender in Account before booking.', '预约前请在账户页面填写姓名、电话、国籍和性别。', '予約の前にアカウント画面で氏名・電話番号・国籍・性別を入力してください。'],
+  '진행 중인 예약이 있습니다. 그 예약을 마치거나 취소한 뒤 새로 예약해 주세요. · {0}': ['Bạn đang có một lịch đặt chưa hoàn tất. Vui lòng hoàn tất hoặc hủy lịch đó trước khi đặt lịch mới.', 'You already have an open booking. Finish or cancel it before making a new one.', '您有进行中的预约，请完成或取消后再预约。', '進行中の予約があります。完了またはキャンセルしてから新しく予約してください。'],
+  'Khách chưa xác nhận. Vui lòng chưa xuất phát. (손님이 아직 방문을 확인하지 않았습니다.)': ['Khách chưa xác nhận. Vui lòng chưa xuất phát.', 'The customer has not confirmed yet. Please do not leave.', '客人尚未确认，请先不要出发。', 'お客様がまだ確認していません。まだ出発しないでください。'],
+  '풀 왁싱 90분(겨드랑이,팔,다리,복부,비키니)': ['Wax toàn thân 90 phút (nách, tay, chân, bụng, bikini)', 'Full waxing 90 min (underarm, arm, leg, stomach, bikini)', '全身脱毛 90分钟（腋下、手臂、腿、腹部、比基尼）', '全身ワックス脱毛 90分（脇・腕・脚・お腹・ビキニ）'],
+  '위치': ['Vị trí', 'Location', '位置', '位置情報'],
+  '예) Lotte Hotel Hanoi': ['Ví dụ: Lotte Hotel Hanoi', 'e.g. Lotte Hotel Hanoi', '例：Lotte Hotel Hanoi', '例) Lotte Hotel Hanoi'],
 };
 function trOne(ko, lang) {
   if (lang === 'ko') return ko;
   const e = DICT[ko];
-  if (!e) return ko;
+  if (!e) return trMix(ko, lang);
   const idx = { vi: 0, en: 1, zh: 2, ja: 3 }[lang];
   return (e[idx] !== undefined && e[idx] !== null) ? e[idx] : (e[1] || ko);
+}
+// 사전에 통째로는 없는 문구 — '아로마테라피 60분', '💬 채팅', '450,000₫ 결제하기' 처럼
+// 값·이모지가 붙거나 여러 말을 이어 붙인 것. 하나도 못 옮기면 원문을 그대로 돌려준다.
+const HANGUL = /[가-힣]/;
+const TR_PAT = Object.keys(DICT).filter(k => /\{#?\w+\}/.test(k))
+  .sort((a, b) => b.replace(/\{#?\w+\}/g, '').length - a.replace(/\{#?\w+\}/g, '').length)
+  .map(k => [k, new RegExp('^' + k.split(/(\{#?\w+\})/).map(x => /^\{#\w+\}$/.test(x) ? '([\\d.,]+%?₫?)'
+    : /^\{\w+\}$/.test(x) ? '([\\s\\S]+)' : x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$'), k.match(/\{#?\w+\}/g).map(x => x.replace(/[{}#]/g, ''))]);
+function trMix(ko, lang) {
+  if (typeof ko !== 'string' || !HANGUL.test(ko)) return ko;
+  const c = COUNTRIES.find(x => x[1] === ko);
+  if (c) return ctryName(c, lang);
+  for (const [k, re, names] of TR_PAT) {
+    const m = ko.match(re);
+    if (m) return trOne(k, lang).replace(/\{(\w+)\}/g, (_, n) => trOne(m[names.indexOf(n) + 1], lang));
+  }
+  const parts = ko.split(/(\s+·(?:\s+|$)|\n+)/);
+  if (parts.length > 1) return parts.map(p => trOne(p, lang)).join('');
+  const list = ko.split(', ');
+  if (list.length > 1) {
+    const out = list.map(p => trOne(p, lang));
+    if (!out.some(p => HANGUL.test(p))) return out.join(', ');
+  }
+  const a = ko.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
+  for (const [pre, mid, suf] of [[a[1], a[2] + a[3], ''], ['', a[1] + a[2], a[3]], [a[1], a[2], a[3]]]) {
+    if (mid === ko) continue;
+    const t = trOne(mid, lang);
+    if (t !== mid) return pre + t + suf;
+  }
+  return ko;
 }
 // 현재 언어로 번역한다. 동적으로 만드는 문자열은 이 함수로 감싼다
 function T(ko) { return trOne(ko, LANG); }
@@ -5221,7 +5525,7 @@ const MSG_PREFIX = ['AI 변환 실패 — 원본 사진을 유지합니다.',
 function Tmsg(m) {
   const t = T(m);
   if (t !== m) return t;
-  for (const k of MSG_PREFIX) if (m.startsWith(k)) return T(k) + m.slice(k.length);
+  for (const k of MSG_PREFIX) if (m.startsWith(k)) return T(k) + ' ' + T(m.slice(k.length).trim());
   return m;
 }
 const _natAlert = window.alert.bind(window);
@@ -5245,6 +5549,7 @@ function translateTree(root, lang) {
       // .banner 전체가 아니라 전용 사전이 채우는 제목·부제만 제외한다 (그 안의 pill 은 번역 대상)
       if (p.closest('.langsw, .tabbar, #appTitle, #mpLangVal, .c-partner .mp-card-t, .c-invite .mp-card-t')) return NodeFilter.FILTER_REJECT;
       if (p.matches('.banner .bt, .banner .bd')) return NodeFilter.FILTER_REJECT;
+      if (p.closest('#chatMsgs .bmsg, .pf-rev-comment')) return NodeFilter.FILTER_REJECT;   // 사람이 쓴 글은 조각내 옮기지 않는다
       return n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
     }
   });
@@ -6747,6 +7052,17 @@ window.openNotifications = function () {
 };
 
 async function load() {
+  // 지난번에 고른 언어를 그대로 이어 쓴다. 없으면 기기 언어를 따른다.
+  // 기기 언어를 모를 때는 베트남어로 간다 — 손님 대부분이 베트남 분들이다.
+  // (전에는 한국어로 떨어졌다. 태국어 폰이든 프랑스어 폰이든 한국어가 떠서 가입이 끊겼다.)
+  // 베트남 폰은 vi, 한국 폰은 ko 로 그대로 맞춰 준다. 바꾸고 싶으면 계정 화면에서 바꾼다.
+  let _saved = null;
+  try { _saved = localStorage.getItem('massa_lang'); } catch (e) {}
+  if (!_saved) {
+    const _dev = (navigator.language || 'vi').slice(0, 2).toLowerCase();
+    _saved = ['ko', 'vi', 'en', 'zh', 'ja'].includes(_dev) ? _dev : 'vi';
+  }
+  applyLang(_saved);
   const _tabs = document.querySelectorAll('.tabbar div');
   const _setTab = (i) => _tabs.forEach((t, k) => t.classList.toggle('on', k === i));
   if (_tabs[0]) _tabs[0].onclick = () => { window.go('home'); _setTab(0); };
@@ -6847,17 +7163,7 @@ async function load() {
     };
     const logoutRow = document.getElementById('acLogoutRow');
     if (logoutRow) logoutRow.onclick = async () => { await removePushToken(); await sb.auth.signOut(); await refreshSession(); window.go('home'); };
-    // 지난번에 고른 언어를 그대로 이어 쓴다. 없으면 기기 언어를 따른다.
-    // 기기 언어를 모를 때는 베트남어로 간다 — 손님 대부분이 베트남 분들이다.
-    // (전에는 한국어로 떨어졌다. 태국어 폰이든 프랑스어 폰이든 한국어가 떠서 가입이 끊겼다.)
-    // 베트남 폰은 vi, 한국 폰은 ko 로 그대로 맞춰 준다. 바꾸고 싶으면 계정 화면에서 바꾼다.
-    let _saved = null;
-    try { _saved = localStorage.getItem('massa_lang'); } catch (e) {}
-    if (!_saved) {
-      const _dev = (navigator.language || 'vi').slice(0, 2).toLowerCase();
-      _saved = ['ko', 'vi', 'en', 'zh', 'ja'].includes(_dev) ? _dev : 'vi';
-    }
-    applyLang(_saved);
+    applyLang(LANG);   // DB 자료로 그린 목록까지 다시 맞춘다
     setStatus('● DB 연결됨 · 제공자 ' + providers.length + ' · 매장 ' + stores.length, true);
   } catch (err) {
     setStatus('● DB 연결 실패 (샘플 표시)', false);
