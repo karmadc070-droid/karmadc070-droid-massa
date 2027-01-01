@@ -15,6 +15,12 @@ update public.services set is_active = false
  where category = 'therapist_care' and name like '귀청소%';
 commit;
 
+-- 이미 귀 청소를 고른 마사지사에게 코스를 붙인다 (2027-01-01)
+insert into public.provider_services (provider_id, service_id)
+select p.id, s.id from public.providers p join public.services s on s.is_active and s.massage_type::text = 'ear'
+ where p.application_status::text = 'approved' and 'ear' = any (p.specialties)
+on conflict do nothing;
+
 -- 확인: 활성 ear 1건(40분 400000), 활성 옛 귀청소 0건
 select massage_type::text, name, duration_min, price_vnd, is_active
   from public.services where massage_type::text = 'ear' or name like '귀청소%';
