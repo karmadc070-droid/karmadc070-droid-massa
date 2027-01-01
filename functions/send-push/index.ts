@@ -219,28 +219,28 @@ async function sendFcm(deviceToken: string, title: string, body: string, kind: s
   return { ok: false, gone: false, error: `${res.status} ${txt.slice(0, 200)}` };
 }
 
-// 예약 알림 제목은 기기 언어로 쓴다. 중국어·일본어 화면은 영어로 보낸다. 공지는 관리자가 쓴 문장 그대로.
+// 예약 알림 제목은 기기 언어로 쓴다(vi·ko·en·zh·ja). 공지는 관리자가 쓴 문장 그대로.
 const TITLE: Record<string, Record<string, string>> = {
-  booking_new: { vi: "Có lịch đặt mới", ko: "새 예약이 들어왔습니다", en: "New booking received" },
-  booking_confirmed: { vi: "Đã xác nhận đặt lịch", ko: "예약이 확정되었습니다", en: "Your booking is confirmed" },
+  booking_new: { vi: "Có lịch đặt mới", ko: "새 예약이 들어왔습니다", en: "New booking received", zh: "您有新的预约", ja: "新しい予約が入りました" },
+  booking_confirmed: { vi: "Đã xác nhận đặt lịch", ko: "예약이 확정되었습니다", en: "Your booking is confirmed", zh: "您的预约已确认", ja: "予約が確定しました" },
   // 방문 확인 (2026-12-30): 앞 둘은 손님, 뒤 둘은 마사지사가 받는다
-  booking_confirm_ask: { vi: "Kỹ thuật viên đã nhận lịch — hãy xác nhận trong 10 phút", ko: "테라피스트가 수락했어요 — 10분 안에 확인해 주세요", en: "Therapist accepted — please confirm within 10 min" },
-  booking_unconfirmed: { vi: "Lịch đặt đã hủy vì bạn chưa xác nhận", ko: "방문 확인이 없어 예약이 취소되었습니다", en: "Booking cancelled — it was not confirmed" },
-  booking_visit_ok: { vi: "Khách đã xác nhận — bạn có thể xuất phát", ko: "손님이 확인했습니다 — 출발하셔도 됩니다", en: "Customer confirmed — you can leave now" },
-  booking_no_confirm: { vi: "Đừng xuất phát — khách không xác nhận nên lịch đã hủy", ko: "출발하지 마세요 — 손님 확인이 없어 취소됐습니다", en: "Do not leave — cancelled, customer did not confirm" },
-  booking_on_the_way: { vi: "Kỹ thuật viên đang trên đường đến", ko: "테라피스트가 출발했습니다", en: "Your therapist is on the way" },
-  booking_completed: { vi: "Dịch vụ đã hoàn tất. Hãy để lại đánh giá nhé.", ko: "서비스가 완료되었습니다. 평가를 남겨주세요", en: "Your service is complete. Please leave a review." },
-  booking_cancelled: { vi: "Đã hủy đặt lịch.", ko: "예약이 취소되었습니다.", en: "Your booking has been cancelled." },
-  booking_cancelled_by_customer: { vi: "Khách đã hủy đặt lịch", ko: "손님이 예약을 취소했습니다", en: "The customer cancelled the booking" },
-  chat: { vi: "Tin nhắn mới", ko: "새 메시지가 왔습니다", en: "New message" },
-  chat_first: { vi: "Tin nhắn mới", ko: "새 메시지가 왔습니다", en: "New message" },
+  booking_confirm_ask: { vi: "Kỹ thuật viên đã nhận lịch — hãy xác nhận trong 10 phút", ko: "테라피스트가 수락했어요 — 10분 안에 확인해 주세요", en: "Therapist accepted — please confirm within 10 min", zh: "技师已接受——请在10分钟内确认", ja: "セラピストが承諾しました — 10分以内にご確認ください" },
+  booking_unconfirmed: { vi: "Lịch đặt đã hủy vì bạn chưa xác nhận", ko: "방문 확인이 없어 예약이 취소되었습니다", en: "Booking cancelled — it was not confirmed", zh: "因未确认，预约已取消", ja: "確認がなかったため予約がキャンセルされました" },
+  booking_visit_ok: { vi: "Khách đã xác nhận — bạn có thể xuất phát", ko: "손님이 확인했습니다 — 출발하셔도 됩니다", en: "Customer confirmed — you can leave now", zh: "客人已确认——可以出发了", ja: "お客様が確認しました — 出発できます" },
+  booking_no_confirm: { vi: "Đừng xuất phát — khách không xác nhận nên lịch đã hủy", ko: "출발하지 마세요 — 손님 확인이 없어 취소됐습니다", en: "Do not leave — cancelled, customer did not confirm", zh: "请勿出发——客人未确认，预约已取消", ja: "出発しないでください — お客様の確認がなくキャンセルされました" },
+  booking_on_the_way: { vi: "Kỹ thuật viên đang trên đường đến", ko: "테라피스트가 출발했습니다", en: "Your therapist is on the way", zh: "技师正在路上", ja: "セラピストが向かっています" },
+  booking_completed: { vi: "Dịch vụ đã hoàn tất. Hãy để lại đánh giá nhé.", ko: "서비스가 완료되었습니다. 평가를 남겨주세요", en: "Your service is complete. Please leave a review.", zh: "服务已完成，请留下评价", ja: "サービスが完了しました。レビューをお願いします" },
+  booking_cancelled: { vi: "Đã hủy đặt lịch.", ko: "예약이 취소되었습니다.", en: "Your booking has been cancelled.", zh: "您的预约已取消", ja: "予約がキャンセルされました" },
+  booking_cancelled_by_customer: { vi: "Khách đã hủy đặt lịch", ko: "손님이 예약을 취소했습니다", en: "The customer cancelled the booking", zh: "客人取消了预约", ja: "お客様が予約をキャンセルしました" },
+  chat: { vi: "Tin nhắn mới", ko: "새 메시지가 왔습니다", en: "New message", zh: "新消息", ja: "新しいメッセージ" },
+  chat_first: { vi: "Tin nhắn mới", ko: "새 메시지가 왔습니다", en: "New message", zh: "新消息", ja: "新しいメッセージ" },
   // 친구 초대 보상 (2026-10-29). 홍보(invite_promo)는 DB 가 그 사람 언어로 문구를 넣으므로 여기 없다
-  referral_reward: { vi: "Bạn nhận được phiếu giảm 100.000đ nhờ mời bạn bè", ko: "친구 초대 보상 100,000동 쿠폰이 도착했어요", en: "Your 100,000₫ invite reward coupon has arrived" },
-  referral_bonus: { vi: "Đã tích lũy 100.000đ thưởng mời bạn", ko: "친구 초대 보상 100,000동이 적립됐어요", en: "100,000₫ invite reward earned" },
+  referral_reward: { vi: "Bạn nhận được phiếu giảm 100.000đ nhờ mời bạn bè", ko: "친구 초대 보상 100,000동 쿠폰이 도착했어요", en: "Your 100,000₫ invite reward coupon has arrived", zh: "您的100,000₫邀请奖励优惠券已到账", ja: "100,000₫の招待特典クーポンが届きました" },
+  referral_bonus: { vi: "Đã tích lũy 100.000đ thưởng mời bạn", ko: "친구 초대 보상 100,000동이 적립됐어요", en: "100,000₫ invite reward earned", zh: "已累积100,000₫邀请奖励", ja: "招待特典100,000₫が貯まりました" },
   // 마사지사 등록 승인 (2026-11-25). 관리자 화면이 한국어로만 넣어서 베트남 마사지사가 한국어 푸시를 받았다
-  approved: { vi: "Đơn đăng ký đã được duyệt", ko: "등록 승인 안내", en: "Your application is approved" },
+  approved: { vi: "Đơn đăng ký đã được duyệt", ko: "등록 승인 안내", en: "Your application is approved", zh: "您的申请已通过", ja: "登録が承認されました" },
   // 마사지 끝나는 시각에 완료를 안 누른 마사지사에게 (2026-12-06). 2시간 더 지나면 자동 완료된다
-  complete_reminder: { vi: "Buổi massage đã xong? Hãy bấm Hoàn tất", ko: "마사지가 끝났으면 완료를 눌러 주세요", en: "Session finished? Please tap Complete" },
+  complete_reminder: { vi: "Buổi massage đã xong? Hãy bấm Hoàn tất", ko: "마사지가 끝났으면 완료를 눌러 주세요", en: "Session finished? Please tap Complete", zh: "按摩结束了吗？请点击完成", ja: "施術は終わりましたか？完了を押してください" },
 };
 // 본문도 받는 사람 언어로 바꿔 보내는 종류. 여기 없는 종류는 DB 본문 그대로
 const BODY: Record<string, Record<string, string>> = {
@@ -248,16 +248,22 @@ const BODY: Record<string, Record<string, string>> = {
     vi: "Bấm “Vâng, mời đến” trong ứng dụng để kỹ thuật viên xuất phát. Nếu không, lịch sẽ bị hủy.",
     ko: "앱에서 ‘네, 와 주세요’를 눌러야 테라피스트가 출발합니다. 누르지 않으면 예약이 취소됩니다.",
     en: "Tap “Yes, please come” in the app so your therapist can leave. Otherwise the booking will be cancelled.",
+    zh: "请在应用中点击“好的，请过来”，技师才会出发，否则预约将被取消。",
+    ja: "アプリで「はい、来てください」を押すとセラピストが出発します。押さない場合、予約はキャンセルされます。",
   },
   booking_unconfirmed: {
     vi: "Bạn có thể đặt lại trong mục đặt lịch của mình.",
     ko: "‘내 예약’에서 다시 예약하실 수 있어요.",
     en: "You can book again from your bookings list.",
+    zh: "您可以在“我的预约”中重新预约。",
+    ja: "予約一覧から再度ご予約いただけます。",
   },
   approved: {
     vi: "Chúc mừng! Bạn đã được duyệt và khách hàng có thể đặt lịch với bạn. Hãy bật thông báo để không bỏ lỡ đơn mới.",
     ko: "등록 신청이 승인되었습니다. 이제 고객 목록에 보이며 예약을 받을 수 있어요. 예약을 놓치지 않게 앱에서 알림을 켜 두세요.",
     en: "You're approved! Customers can now book you. Keep notifications on so you don't miss new bookings.",
+    zh: "恭喜通过！客人现在可以预约您。请开启通知，以免错过新预约。",
+    ja: "承認されました。お客様が予約できるようになりました。通知をオンにしておいてください。",
   },
 };
 
@@ -283,7 +289,7 @@ async function emailFallback(db: any, n: Noti): Promise<boolean> {
     if (!to) { console.error("메일실패: 메일주소 없음", n.user_id); return false; }
     const body = [
       // 손님은 여러 나라 사람이라 방문 확인은 세 언어로 쓴다
-      n.kind === "booking_confirm_ask" ? Object.values(BODY[n.kind]).join("\n\n") : BODY[n.kind]?.vi ?? n.body ?? "",
+      n.kind === "booking_confirm_ask" ? ["vi", "ko", "en"].map((l) => BODY[n.kind][l]).join("\n\n") : BODY[n.kind]?.vi ?? n.body ?? "",
       "",
       "Mở ứng dụng: https://app.massaviet.com",
       "",
@@ -348,7 +354,7 @@ Deno.serve(async (req) => {
     let okAny = false;
     const errs: string[] = [];
     for (const t of mine) {
-      const lang = ["vi", "ko"].includes(t.lang) ? t.lang : "en";
+      const lang = ["vi", "ko", "zh", "ja"].includes(t.lang) ? t.lang : "en";
       const title = TITLE[n.kind]?.[lang] ?? n.title ?? "massa";
       const body = BODY[n.kind]?.[lang] ?? n.body ?? "";
       const r = t.platform === "web"
